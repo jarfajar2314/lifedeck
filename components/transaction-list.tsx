@@ -261,7 +261,7 @@ export function TransactionList({ spaceId, limit, accounts, categories, accountF
                   >
                     <button
                       onClick={() => setSelectedTransfer(row)}
-                      className="flex w-full items-center justify-between rounded-xl px-3 py-2.5 transition-colors hover:bg-secondary/50 active:scale-[0.98]"
+                      className="flex w-full items-center justify-between rounded-xl px-3 py-2.5 transition-[transform,background-color] duration-200 ease-[cubic-bezier(0.34,1.56,0.64,1)] hover:bg-secondary/50 active:scale-[0.97]"
                     >
                       <div className="flex items-center gap-3">
                         <div className="flex h-8 w-8 items-center justify-center rounded-full bg-muted text-xs font-bold text-muted-foreground" aria-hidden="true">
@@ -300,7 +300,7 @@ export function TransactionList({ spaceId, limit, accounts, categories, accountF
                 >
                   <button
                     onClick={() => setSelected(tx)}
-                    className="flex w-full items-center justify-between rounded-xl px-3 py-2.5 transition-colors hover:bg-secondary/50 active:scale-[0.98]"
+                    className="flex w-full items-center justify-between rounded-xl px-3 py-2.5 transition-[transform,background-color] duration-200 ease-[cubic-bezier(0.34,1.56,0.64,1)] hover:bg-secondary/50 active:scale-[0.97]"
                   >
                     <div className="flex items-center gap-3">
                       <div
