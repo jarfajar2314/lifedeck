@@ -11,15 +11,24 @@ import { OfflineIndicator } from "@/components/offline-indicator"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Drawer, DrawerContent, DrawerHeader, DrawerTitle, DrawerDescription } from "@/components/ui/drawer"
 import { Button } from "@/components/ui/button"
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Badge } from "@/components/ui/badge"
 import Link from "next/link"
-import { Receipt, SlidersHorizontal, Loader2, BarChart2, X } from "lucide-react"
+import { Receipt, SlidersHorizontal, Loader2, BarChart2, X, Check } from "lucide-react"
 import { AppHeader } from "@/components/app-header"
 import { UserMenu } from "@/components/user-menu"
 import { AccountBadge } from "@/components/account-badge"
 import { CategoryBadge } from "@/components/category-badge"
+import { cn } from "@/lib/utils"
 import { type DateRange, getPresetRange, matchingPreset, encodeRange, decodeRange, formatRangeLabel } from "@/lib/date-filter"
+
+function filterPillClass(active: boolean) {
+  return cn(
+    "inline-flex min-h-11 items-center gap-2 rounded-xl border px-3.5 py-2 text-sm font-medium transition-[transform,background-color,color,border-color] duration-200 ease-[cubic-bezier(0.34,1.56,0.64,1)] active:scale-[0.96] cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-ring",
+    active
+      ? "border-accent-color/45 bg-accent-color/15 text-accent-color shadow-[inset_0_1px_0_0_rgba(255,255,255,0.12)]"
+      : "border-border/60 bg-secondary/50 text-foreground/85 hover:bg-secondary/90 hover:text-foreground"
+  )
+}
 
 function parseRangeFromParams(sp: URLSearchParams): DateRange {
   if (sp.get("range") === "all") return null
@@ -210,85 +219,93 @@ function TransactionsPageContent() {
             <DrawerTitle>Filter Transactions</DrawerTitle>
             <DrawerDescription>Narrow down by account or category.</DrawerDescription>
           </DrawerHeader>
-          <div className="flex flex-col gap-4 px-4 pb-6 pt-3">
-            <div className="flex flex-col gap-1.5">
-              <label className="text-xs font-medium text-muted-foreground">Account</label>
-              <Select value={accountFilter} onValueChange={(v) => updateParams({ account: (v as string) || null })}>
-                <SelectTrigger className="h-11 w-full">
-                  <SelectValue placeholder="All accounts">
-                    {selectedAccount ? (
-                      <span className="flex items-center gap-1.5">
-                        <AccountBadge account={selectedAccount} size="sm" />
-                        {selectedAccount.name}
-                      </span>
-                    ) : (
-                      "All accounts"
-                    )}
-                  </SelectValue>
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="" label="All accounts">All accounts</SelectItem>
-                  {accounts.map((a) => (
-                    <SelectItem key={a.id} value={a.id} label={a.name}>
-                      <span className="flex items-center gap-1.5">
-                        <AccountBadge account={a} size="sm" />
-                        {a.name}
-                      </span>
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
+          <div className="flex max-h-[65dvh] flex-col gap-5 overflow-y-auto px-4 pt-3 pb-2">
+            <section className="flex flex-col gap-2.5">
+              <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Account</p>
+              <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Filter by account">
+                <button
+                  type="button"
+                  role="radio"
+                  aria-checked={!accountFilter}
+                  onClick={() => updateParams({ account: null })}
+                  className={filterPillClass(!accountFilter)}
+                >
+                  <span>All accounts</span>
+                  {!accountFilter && <Check className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />}
+                </button>
+                {accounts.map((a) => {
+                  const isActive = accountFilter === a.id
+                  return (
+                    <button
+                      key={a.id}
+                      type="button"
+                      role="radio"
+                      aria-checked={isActive}
+                      onClick={() => updateParams({ account: isActive ? null : a.id })}
+                      className={filterPillClass(isActive)}
+                    >
+                      <AccountBadge account={a} size="sm" />
+                      <span>{a.name}</span>
+                      {isActive && <Check className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />}
+                    </button>
+                  )
+                })}
+              </div>
+            </section>
 
-            <div className="flex flex-col gap-1.5">
-              <label className="text-xs font-medium text-muted-foreground">Category</label>
-              <Select value={categoryFilter} onValueChange={(v) => updateParams({ category: (v as string) || null })}>
-                <SelectTrigger className="h-11 w-full">
-                  <SelectValue placeholder="All categories">
-                    {selectedCategory ? (
-                      <span className="flex items-center gap-1.5">
-                        <CategoryBadge category={selectedCategory} size="sm" />
-                        {selectedCategory.name}
-                      </span>
-                    ) : (
-                      "All categories"
-                    )}
-                  </SelectValue>
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="" label="All categories">All categories</SelectItem>
-                  {categories.map((c) => (
-                    <SelectItem key={c.id} value={c.id} label={c.name}>
-                      <span className="flex items-center gap-1.5">
-                        <CategoryBadge category={c} size="sm" />
-                        {c.name}
-                      </span>
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
+            <section className="flex flex-col gap-2.5">
+              <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Category</p>
+              <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Filter by category">
+                <button
+                  type="button"
+                  role="radio"
+                  aria-checked={!categoryFilter}
+                  onClick={() => updateParams({ category: null })}
+                  className={filterPillClass(!categoryFilter)}
+                >
+                  <span>All categories</span>
+                  {!categoryFilter && <Check className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />}
+                </button>
+                {categories.map((c) => {
+                  const isActive = categoryFilter === c.id
+                  return (
+                    <button
+                      key={c.id}
+                      type="button"
+                      role="radio"
+                      aria-checked={isActive}
+                      onClick={() => updateParams({ category: isActive ? null : c.id })}
+                      className={filterPillClass(isActive)}
+                    >
+                      <CategoryBadge category={c} size="sm" />
+                      <span>{c.name}</span>
+                      {isActive && <Check className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />}
+                    </button>
+                  )
+                })}
+              </div>
+            </section>
+          </div>
 
-            <div className="flex gap-2 pt-2">
-              <Button
-                type="button"
-                variant="glass"
-                size="lg"
-                className="flex-1"
-                disabled={extraFilterCount === 0}
-                onClick={() => updateParams({ account: null, category: null })}
-              >
-                Reset
-              </Button>
-              <Button
-                type="button"
-                size="lg"
-                className="flex-1"
-                onClick={() => setFilterOpen(false)}
-              >
-                Done
-              </Button>
-            </div>
+          <div className="flex gap-2.5 border-t border-border/50 px-4 pt-3 pb-6">
+            <Button
+              type="button"
+              variant="glass"
+              size="lg"
+              className="h-12 flex-1"
+              disabled={extraFilterCount === 0}
+              onClick={() => updateParams({ account: null, category: null })}
+            >
+              Reset
+            </Button>
+            <Button
+              type="button"
+              size="lg"
+              className="h-12 flex-1"
+              onClick={() => setFilterOpen(false)}
+            >
+              Done
+            </Button>
           </div>
         </DrawerContent>
       </Drawer>
