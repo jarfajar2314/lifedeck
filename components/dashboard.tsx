@@ -14,6 +14,7 @@ import { UserMenu } from "@/components/user-menu"
 import { AccountDetail } from "@/components/account-detail"
 import { OfflineIndicator } from "@/components/offline-indicator"
 import { Drawer, DrawerContent } from "@/components/ui/drawer"
+import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { useAuth } from "@/components/auth-provider"
 import { useTransactions, useTasks, useNotes, useAccounts, useCategories, useCategoryKeywords } from "@/hooks/use-db"
@@ -216,13 +217,16 @@ export function Dashboard() {
                 >
                   See All <ArrowUpRight className="h-3 w-3" />
                 </Link>
-                <button
+                <Button
+                  type="button"
+                  variant="glass"
+                  size="icon"
                   onClick={() => setKeypadOpen(true)}
-                  className="flex h-12 w-12 items-center justify-center rounded-lg bg-accent-color/10 text-accent-color hover:bg-accent-color/20"
+                  className="border-accent-color/25 bg-accent-color/15 text-accent-color hover:bg-accent-color/25"
                   aria-label="Add expense"
                 >
                   <Plus className="h-4 w-4" aria-hidden="true" />
-                </button>
+                </Button>
               </div>
             </CardHeader>
             <CardContent>

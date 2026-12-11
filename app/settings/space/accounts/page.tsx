@@ -114,12 +114,15 @@ export default function AccountsPage() {
             <CardTitle className="flex items-center gap-2 text-base">
               <Wallet className="h-4 w-4" aria-hidden="true" /> Accounts
             </CardTitle>
-            <button
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
               onClick={() => setShowAdd(!showAdd)}
-              className="flex h-8 items-center gap-1 rounded-lg px-2.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-secondary/50"
+              className="text-muted-foreground"
             >
               <Plus className="h-3.5 w-3.5" /> Add
-            </button>
+            </Button>
           </CardHeader>
           <CardContent>
             {showAdd && (
@@ -163,8 +166,8 @@ export default function AccountsPage() {
                 <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Edit Account</p>
                 <div className="flex items-center gap-2">
                   <Input value={editName} onChange={(e) => setEditName(capitalize(e.target.value))} className="h-9 text-sm flex-1" autoFocus onKeyDown={(e) => { if (e.key === "Enter") handleSaveEdit(editing) }} />
-                  <button onClick={() => handleSaveEdit(editing)} className="flex h-11 w-11 items-center justify-center rounded-lg text-success hover:bg-secondary" aria-label="Save account"><Check className="h-4 w-4" /></button>
-                  <button onClick={() => setEditing(null)} className="flex h-11 w-11 items-center justify-center rounded-lg text-muted-foreground hover:bg-secondary" aria-label="Cancel edit"><X className="h-4 w-4" /></button>
+                  <Button type="button" variant="glass" size="icon-sm" onClick={() => handleSaveEdit(editing)} className="text-success" aria-label="Save account"><Check className="h-4 w-4" /></Button>
+                  <Button type="button" variant="ghost" size="icon-sm" onClick={() => setEditing(null)} className="text-muted-foreground" aria-label="Cancel edit"><X className="h-4 w-4" /></Button>
                 </div>
                 <div className="flex flex-wrap gap-1.5">
                   {COLORS.map((c) => (

@@ -4,6 +4,7 @@ import { useState } from "react"
 import { motion } from "framer-motion"
 import { Pencil, Trash2 } from "lucide-react"
 import { AccountBadge, AccountIcon } from "@/components/account-badge"
+import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
 import type { Account } from "@/lib/db"
 
@@ -145,30 +146,32 @@ export function AccountCardDeck({
                 </p>
                 <div className="flex items-center gap-1">
                   {onEdit && (
-                    <button
+                    <Button
                       type="button"
+                      variant="glass"
+                      size="icon-sm"
                       onClick={(e) => {
                         e.stopPropagation()
                         onEdit(acc)
                       }}
-                      className="flex min-h-10 min-w-10 items-center justify-center rounded-xl bg-background/60 text-muted-foreground ring-1 ring-border/50 transition-colors hover:bg-secondary hover:text-foreground"
                       aria-label={`Edit ${acc.name}`}
                     >
                       <Pencil className="h-4 w-4" aria-hidden="true" />
-                    </button>
+                    </Button>
                   )}
                   {onDelete && (
-                    <button
+                    <Button
                       type="button"
+                      variant="destructive"
+                      size="icon-sm"
                       onClick={(e) => {
                         e.stopPropagation()
                         onDelete(acc)
                       }}
-                      className="flex min-h-10 min-w-10 items-center justify-center rounded-xl bg-background/60 text-muted-foreground ring-1 ring-border/50 transition-colors hover:bg-destructive/15 hover:text-destructive"
                       aria-label={`Delete ${acc.name}`}
                     >
                       <Trash2 className="h-4 w-4" aria-hidden="true" />
-                    </button>
+                    </Button>
                   )}
                 </div>
               </motion.div>

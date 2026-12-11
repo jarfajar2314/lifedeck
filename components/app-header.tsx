@@ -6,6 +6,7 @@ import { ArrowLeft, BarChart2 } from "lucide-react"
 import { LifeDeckLogo } from "@/components/lifedeck-logo"
 import { SpaceSelector } from "@/components/space-selector"
 import { Avatar, AvatarFallback } from "@/components/ui/avatar"
+import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
 import type { SpaceWithRole } from "@/hooks/use-spaces"
 import type { Space } from "@/lib/db"
@@ -49,13 +50,15 @@ export function AppHeader({
       <div className="mx-auto flex max-w-2xl items-center justify-between px-4 py-2.5">
         <div className="flex items-center gap-2.5">
           {showBack && (
-            <button
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
               onClick={() => router.back()}
-              className="flex h-11 w-11 items-center justify-center rounded-full transition-colors hover:bg-secondary/60"
               aria-label="Back"
             >
               <ArrowLeft className="h-5 w-5" aria-hidden="true" />
-            </button>
+            </Button>
           )}
           <LifeDeckLogo />
           <SpaceSelector
@@ -79,9 +82,11 @@ export function AppHeader({
               <BarChart2 className="h-5 w-5" aria-hidden="true" />
             </Link>
           )}
-          <button
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-lg"
             onClick={onOpenUserMenu}
-            className="flex h-12 w-12 items-center justify-center rounded-full transition-colors hover:bg-secondary/60"
             aria-label="Open settings"
             title="Settings"
           >
@@ -90,7 +95,7 @@ export function AppHeader({
                 {userName?.charAt(0)?.toUpperCase() || "U"}
               </AvatarFallback>
             </Avatar>
-          </button>
+          </Button>
         </div>
       </div>
     </header>

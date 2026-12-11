@@ -4,6 +4,7 @@ import { useState, useCallback } from "react"
 import { motion } from "framer-motion"
 import { cn } from "@/lib/utils"
 import { haptics } from "@/lib/haptics"
+import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { matchCategory } from "@/lib/categories"
 import { CategoryBadge } from "@/components/category-badge"
@@ -181,40 +182,46 @@ export function ExpenseKeypad({ onAmount, onClose, accounts, categories, keyword
         {KEYS.map((row) => (
           <div key={row.join("")} className="flex justify-center gap-2" role="row">
             {row.map((key) => (
-              <button
+              <Button
                 key={key}
+                type="button"
+                variant="glass"
                 onClick={() => handleKey(key)}
                 className={cn(
-                  "flex h-16 w-20 items-center justify-center rounded-xl text-xl font-medium transition-all",
-                  "bg-secondary text-secondary-foreground active:scale-95 active:bg-muted-foreground/20",
+                  "h-16 w-20 rounded-2xl text-xl font-medium",
                   key === "⌫" && "text-muted-foreground"
                 )}
                 aria-label={key === "⌫" ? "Delete" : key === "." ? "Decimal point" : key}
                 role="gridcell"
               >
                 {key === "⌫" ? "⌫" : key}
-              </button>
+              </Button>
             ))}
           </div>
         ))}
       </div>
 
       <div className="flex w-full max-w-xs gap-3">
-        <button
+        <Button
+          type="button"
+          variant="glass"
+          size="lg"
           onClick={onClose}
-          className="flex-1 rounded-xl bg-secondary py-3 text-sm font-medium text-muted-foreground"
+          className="flex-1 text-muted-foreground"
           aria-label="Cancel and close keypad"
         >
           Cancel
-        </button>
-        <button
+        </Button>
+        <Button
+          type="button"
+          size="lg"
           onClick={handleSubmit}
           disabled={!display || isNaN(parseFloat(display))}
-          className="flex-1 rounded-xl bg-accent-color py-3 text-sm font-medium text-accent-color-foreground disabled:opacity-40"
+          className="flex-1"
           aria-label={display ? `Save expense of Rp${parseFloat(display).toLocaleString("id-ID")}` : "Save expense"}
         >
           Save
-        </button>
+        </Button>
       </div>
     </div>
   )

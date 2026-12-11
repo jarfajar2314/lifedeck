@@ -11,7 +11,6 @@ import { useTheme } from "@/components/theme-provider"
 import { useProfile, updateProfile } from "@/hooks/use-db"
 import { toast } from "sonner"
 import { LogOut, Palette, Moon, Sun, DollarSign, User, Settings, ChevronRight, BarChart2 } from "lucide-react"
-import { cn } from "@/lib/utils"
 import Link from "next/link"
 
 type UserMenuProps = {
@@ -125,64 +124,61 @@ export function UserMenu({ open, onOpenChange, currentSpaceId }: UserMenuProps) 
             <div>
               <p className="text-xs text-muted-foreground mb-2">Theme</p>
               <div className="flex gap-1.5 flex-wrap">
-                {MODES.map((m) => (
-                  <button
-                    key={m}
-                    onClick={() => handleThemeChange(`${m}+emerald`)}
-                    className={cn(
-                      "flex items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-medium transition-colors",
-                      "min-h-10",
-                      !isPredefined && themeKey.startsWith(m)
-                        ? "bg-accent-color text-accent-color-foreground shadow-sm"
-                        : "bg-secondary text-secondary-foreground hover:bg-secondary/80"
-                    )}
-                  >
-                    {modeIcons[m]}
-                    {m === "dark" ? "Dark" : m === "light" ? "Light" : "OLED"}
-                  </button>
-                ))}
+                {MODES.map((m) => {
+                  const active = !isPredefined && themeKey.startsWith(m)
+                  return (
+                    <Button
+                      key={m}
+                      type="button"
+                      variant={active ? "default" : "glass"}
+                      size="sm"
+                      onClick={() => handleThemeChange(`${m}+emerald`)}
+                    >
+                      {modeIcons[m]}
+                      {m === "dark" ? "Dark" : m === "light" ? "Light" : "OLED"}
+                    </Button>
+                  )
+                })}
               </div>
             </div>
 
             <div>
               <p className="text-xs text-muted-foreground mb-2">Predefined</p>
               <div className="flex gap-1.5 flex-wrap">
-                {PREDEFINED.map((p) => (
-                  <button
-                    key={p}
-                    onClick={() => handleThemeChange(p)}
-                    className={cn(
-                      "rounded-lg px-3 py-2 text-xs font-medium transition-colors min-h-10",
-                      isPredefined && themeKey === p
-                        ? "bg-accent-color text-accent-color-foreground shadow-sm"
-                        : "bg-secondary text-secondary-foreground hover:bg-secondary/80"
-                    )}
-                  >
-                    {predefinedLabels[p]}
-                  </button>
-                ))}
+                {PREDEFINED.map((p) => {
+                  const active = isPredefined && themeKey === p
+                  return (
+                    <Button
+                      key={p}
+                      type="button"
+                      variant={active ? "default" : "glass"}
+                      size="sm"
+                      onClick={() => handleThemeChange(p)}
+                    >
+                      {predefinedLabels[p]}
+                    </Button>
+                  )
+                })}
               </div>
             </div>
 
             {!isPredefined && (
               <div>
                 <p className="text-xs text-muted-foreground mb-2">Accent Color</p>
-                <div className="flex gap-1.5">
+                <div className="flex gap-1.5 flex-wrap">
                   {ACCENTS.map((a) => {
                     const key = themeKey.split("+")[0] + "+" + a
+                    const active = themeKey === key
                     return (
-                      <button
+                      <Button
                         key={a}
+                        type="button"
+                        variant={active ? "default" : "glass"}
+                        size="sm"
                         onClick={() => handleThemeChange(key)}
-                        className={cn(
-                          "rounded-lg px-3 py-2 text-xs font-medium transition-colors min-h-10",
-                          themeKey === key
-                            ? "bg-accent-color text-accent-color-foreground shadow-sm"
-                            : "bg-secondary text-secondary-foreground hover:bg-secondary/80"
-                        )}
                       >
                         {a.charAt(0).toUpperCase() + a.slice(1)}
-                      </button>
+                      </Button>
                     )
                   })}
                 </div>

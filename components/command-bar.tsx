@@ -2,6 +2,7 @@
 
 import { useState, useRef, useMemo, useCallback } from "react"
 import { parseCommand } from "@/lib/command-parser"
+import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { SendHorizonal, Plus } from "lucide-react"
 import { cn } from "@/lib/utils"
@@ -170,14 +171,14 @@ export function CommandBar({ onExpense, onIncome, onTransfer, onTask, onNote, ac
                 <span className="text-sm text-muted-foreground">
                   No accounts match &apos;@{atMatch.partial}&apos;
                 </span>
-                <button
+                <Button
                   type="button"
+                  size="xs"
                   onClick={handleCreateAccount}
-                  className="flex items-center gap-1 rounded-lg bg-accent-color px-3 py-1.5 text-xs font-medium text-accent-color-foreground transition-opacity hover:opacity-90"
                 >
                   <Plus className="h-3 w-3" />
                   Create &apos;{atMatch.partial}&apos;
-                </button>
+                </Button>
               </div>
             ) : (
               <div className="px-3.5 py-2.5 text-sm text-muted-foreground">
@@ -217,13 +218,15 @@ export function CommandBar({ onExpense, onIncome, onTransfer, onTask, onNote, ac
               </span>
             )}
           </div>
-          <button
+          <Button
+            type="button"
+            size="icon"
             onClick={handleSubmit}
-            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-accent-color text-accent-color-foreground transition-opacity hover:opacity-90"
+            className="shrink-0"
             aria-label="Submit command"
           >
             <SendHorizonal className="h-5 w-5" aria-hidden="true" />
-          </button>
+          </Button>
         </div>
       </div>
     </div>
