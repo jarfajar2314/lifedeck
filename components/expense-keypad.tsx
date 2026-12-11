@@ -1,6 +1,7 @@
 "use client"
 
 import { useState, useCallback } from "react"
+import { motion } from "framer-motion"
 import { cn } from "@/lib/utils"
 import { haptics } from "@/lib/haptics"
 import { Input } from "@/components/ui/input"
@@ -91,29 +92,44 @@ export function ExpenseKeypad({ onAmount, onClose, accounts, categories, keyword
         aria-label="Transaction note"
       />
 
-      <div className="flex w-full max-w-xs gap-2">
-        <button
-          onClick={() => setTxType("expense")}
-          className={cn(
-            "flex-1 rounded-full py-1.5 text-xs font-medium transition-colors",
-            txType === "expense"
-              ? "bg-destructive text-destructive-foreground"
-              : "bg-secondary text-secondary-foreground hover:bg-secondary/80"
-          )}
-        >
-          Expense
-        </button>
-        <button
-          onClick={() => setTxType("income")}
-          className={cn(
-            "flex-1 rounded-full py-1.5 text-xs font-medium transition-colors",
-            txType === "income"
-              ? "bg-success text-success-foreground"
-              : "bg-secondary text-secondary-foreground hover:bg-secondary/80"
-          )}
-        >
-          Income
-        </button>
+      <div
+        role="radiogroup"
+        aria-label="Transaction type"
+        className="grid w-full max-w-xs grid-cols-2 rounded-full glass-surface p-1"
+      >
+        {(["expense", "income"] as const).map((typeOpt) => {
+          const active = txType === typeOpt
+          return (
+            <button
+              key={typeOpt}
+              type="button"
+              role="radio"
+              aria-checked={active}
+              onClick={() => setTxType(typeOpt)}
+              className={cn(
+                "relative min-h-9 rounded-full py-1.5 text-xs font-medium transition-colors capitalize",
+                active
+                  ? typeOpt === "expense"
+                    ? "text-destructive-foreground"
+                    : "text-success-foreground"
+                  : "text-muted-foreground hover:text-foreground"
+              )}
+            >
+              {active && (
+                <motion.span
+                  layoutId="keypad-txtype-lens"
+                  transition={{ type: "spring", stiffness: 420, damping: 32 }}
+                  className={cn(
+                    "absolute inset-0 rounded-full shadow-sm",
+                    typeOpt === "expense" ? "bg-destructive" : "bg-success"
+                  )}
+                  aria-hidden="true"
+                />
+              )}
+              <span className="relative z-10">{typeOpt === "expense" ? "Expense" : "Income"}</span>
+            </button>
+          )
+        })}
       </div>
 
       {categories.length > 0 && (

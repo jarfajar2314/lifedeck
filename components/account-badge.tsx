@@ -14,11 +14,15 @@ function toPascalCase(str: string): string {
     .replace(/^[a-z]/, (c) => c.toUpperCase())
 }
 
+export function AccountIcon({ icon, className }: { icon?: string; className?: string }) {
+  const iconName = icon || "wallet"
+  const IconComponent = (Phosphor as any)[toPascalCase(iconName)]
+  return IconComponent ? <IconComponent weight="duotone" className={className} /> : null
+}
+
 export function AccountBadge({ account, size = "sm" }: AccountBadgeProps) {
   const color = account.color || "#6B7280"
-  const iconName = account.icon || "wallet"
-  const IconComponent = (Phosphor as any)[toPascalCase(iconName)]
-  const iconEl = IconComponent ? <IconComponent weight="duotone" className={size === "sm" ? "h-3.5 w-3.5" : "h-5 w-5"} /> : null
+  const iconEl = <AccountIcon icon={account.icon} className={size === "sm" ? "h-3.5 w-3.5" : "h-5 w-5"} />
 
   if (size === "sm") {
     return (

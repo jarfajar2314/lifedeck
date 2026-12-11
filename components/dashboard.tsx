@@ -3,6 +3,8 @@
 import { useCallback, useState, useMemo } from "react"
 import Link from "next/link"
 import { AppHeader } from "@/components/app-header"
+import { DashboardSummary } from "@/components/dashboard-summary"
+import { AccountCardDeck } from "@/components/account-card-deck"
 import { TransactionList } from "@/components/transaction-list"
 import { TaskList } from "@/components/task-list"
 import { NoteList } from "@/components/note-list"
@@ -43,7 +45,7 @@ export function Dashboard() {
     for (const kw of categoryKeywords) m.set(kw.keyword.toLowerCase(), kw.categoryId)
     return m
   }, [categoryKeywords])
-  const { add: addTransaction } = useTransactions(currentId)
+  const { items: transactions, loading: txLoading, add: addTransaction } = useTransactions(currentId)
   const { add: addTask } = useTasks(currentId)
   const { add: addNote } = useNotes(currentId)
 
@@ -195,6 +197,12 @@ export function Dashboard() {
       />
 
       <main id="main-content" className="mx-auto flex w-full max-w-2xl flex-1 flex-col gap-4 px-4 py-4">
+        <DashboardSummary
+          accounts={accounts}
+          transactions={transactions}
+          loading={accountsLoading || txLoading}
+        />
+
         <section aria-labelledby="money-heading">
           <Card>
             <CardHeader className="flex flex-row items-center justify-between pb-2">
@@ -239,27 +247,23 @@ export function Dashboard() {
               </CardHeader>
               <CardContent>
                 {accountsLoading ? (
-                  <div className="flex flex-col gap-1">
+                  <div className="flex gap-3 overflow-x-auto pb-1">
                     {[0, 1, 2].map((i) => (
-                      <div key={i} className="flex items-center justify-between px-3 py-2.5">
-                        <Skeleton className="h-4 w-24" />
-                        <Skeleton className="h-4 w-16" />
+                      <div key={i} className="flex w-44 shrink-0 flex-col justify-between gap-4 rounded-2xl glass-surface p-3.5">
+                        <div className="flex items-center gap-2">
+                          <Skeleton className="h-5 w-5 rounded-full" />
+                          <Skeleton className="h-3.5 w-20" />
+                        </div>
+                        <Skeleton className="h-5 w-24" />
                       </div>
                     ))}
                   </div>
                 ) : (
-                <div className="flex flex-col gap-1">
-                  {accounts.map((a) => (
-                    <button
-                      key={a.id}
-                      onClick={() => setSelectedAccount(a)}
-                      className="flex w-full items-center justify-between rounded-xl px-3 py-2.5 transition-colors hover:bg-secondary/50 active:scale-[0.98]"
-                    >
-                      <span className="text-sm font-medium">{a.name}</span>
-                      <span className="text-sm tabular-nums text-muted-foreground">{formatBalance(a.balance)}</span>
-                    </button>
-                  ))}
-                </div>
+                  <AccountCardDeck
+                    accounts={accounts}
+                    variant="compact"
+                    onSelect={setSelectedAccount}
+                  />
                 )}
               </CardContent>
             </Card>
@@ -320,10 +324,4 @@ export function Dashboard() {
       <UserMenu open={userMenuOpen} onOpenChange={setUserMenuOpen} currentSpaceId={currentId} />
     </div>
   )
-}
-
-function formatBalance(balance: number): string {
-  const abs = Math.abs(balance)
-  const formatted = "Rp" + abs.toLocaleString("id-ID")
-  return balance < 0 ? `-${formatted}` : formatted
 }

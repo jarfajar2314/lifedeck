@@ -8,7 +8,7 @@ import { TransactionDetail } from "@/components/transaction-detail"
 import { Skeleton } from "@/components/ui/skeleton"
 import { WalletMinimal, Trash2Icon } from "lucide-react"
 import { Button } from "@/components/ui/button"
-import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from "@/components/ui/sheet"
+import { Drawer, DrawerContent, DrawerHeader, DrawerTitle, DrawerDescription } from "@/components/ui/drawer"
 import { CategoryBadge } from "@/components/category-badge"
 import { AccountBadge } from "@/components/account-badge"
 import * as Phosphor from "@phosphor-icons/react"
@@ -348,29 +348,29 @@ export function TransactionList({ spaceId, limit, accounts, categories, accountF
         accounts={accounts}
       />
 
-      <Sheet open={selectedTransfer !== null} onOpenChange={(v) => { if (!v) { setSelectedTransfer(null); setConfirmDeleteTransfer(false) } }}>
-        <SheetContent side="bottom" aria-label="Transfer detail">
-          <SheetHeader>
-            <SheetTitle>Transfer</SheetTitle>
-            <SheetDescription>Transfer between accounts.</SheetDescription>
-          </SheetHeader>
+      <Drawer open={selectedTransfer !== null} onOpenChange={(v) => { if (!v) { setSelectedTransfer(null); setConfirmDeleteTransfer(false) } }}>
+        <DrawerContent aria-label="Transfer detail">
+          <DrawerHeader>
+            <DrawerTitle>Transfer</DrawerTitle>
+            <DrawerDescription>Transfer between accounts.</DrawerDescription>
+          </DrawerHeader>
           {selectedTransfer && (
             confirmDeleteTransfer ? (
-              <div className="flex flex-col gap-4 p-4 pt-0">
+              <div className="flex flex-col gap-4 px-4 pb-6 pt-2">
                 <p className="text-sm">
                   Delete this transfer of <strong>Rp{selectedTransfer.amount.toLocaleString("id-ID")}</strong> between <strong>{selectedTransfer.fromName}</strong> and <strong>{selectedTransfer.toName}</strong>?
                 </p>
                 <div className="flex gap-2">
-                  <Button variant="outline" className="flex-1" onClick={() => setConfirmDeleteTransfer(false)} disabled={deletingTransfer}>
+                  <Button variant="outline" className="flex-1 min-h-11" onClick={() => setConfirmDeleteTransfer(false)} disabled={deletingTransfer}>
                     Cancel
                   </Button>
-                  <Button variant="destructive" className="flex-1" onClick={handleDeleteTransfer} disabled={deletingTransfer}>
+                  <Button variant="destructive" className="flex-1 min-h-11" onClick={handleDeleteTransfer} disabled={deletingTransfer}>
                     <Trash2Icon /> {deletingTransfer ? "Deleting..." : "Delete"}
                   </Button>
                 </div>
               </div>
             ) : (
-              <div className="flex flex-col items-center gap-3 py-4">
+              <div className="flex flex-col items-center gap-3 px-4 pb-6 pt-4">
                 <div className="flex h-12 w-12 items-center justify-center rounded-full bg-muted text-lg font-bold text-muted-foreground">↔</div>
                 <span className="text-2xl font-bold tabular-nums">Rp{selectedTransfer.amount.toLocaleString("id-ID")}</span>
                 <div className="text-center text-sm font-medium">{selectedTransfer.note}</div>
@@ -384,14 +384,14 @@ export function TransactionList({ spaceId, limit, accounts, categories, accountF
                     {new Date(selectedTransfer.loggedAt).toLocaleDateString("id-ID", { weekday: "long", year: "numeric", month: "long", day: "numeric" })}
                   </time>
                 </div>
-                <Button variant="destructive" size="sm" className="mt-2 w-full" onClick={() => setConfirmDeleteTransfer(true)}>
+                <Button variant="destructive" size="sm" className="mt-2 w-full min-h-11" onClick={() => setConfirmDeleteTransfer(true)}>
                   <Trash2Icon /> Delete Transfer
                 </Button>
               </div>
             )
           )}
-        </SheetContent>
-      </Sheet>
+        </DrawerContent>
+      </Drawer>
     </>
   )
 }
