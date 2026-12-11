@@ -36,8 +36,8 @@ export default function SpaceSettingsPage() {
   const allMembers = useSpaceMembers(currentId)
 
   const currentSpace = spaces.find((s) => s.id === currentId)
-  const personalSpaceCount = spaces.filter((s) => s.name === "Personal").length
-  const canDeleteSpace = Boolean(currentSpace) && (currentSpace?.name !== "Personal" || personalSpaceCount > 1)
+  const personalSpaceCount = spaces.filter((s) => s.name.trim().toLowerCase() === "personal").length
+  const canDeleteSpace = Boolean(currentSpace) && (currentSpace?.name.trim().toLowerCase() !== "personal" || personalSpaceCount > 1)
   const currentMember = allMembers.find((m) => m.spaceId === currentId && m.userId === user?.id)
   const spaceMembers = allMembers.filter((m) => m.spaceId === currentId)
 
@@ -113,13 +113,22 @@ export default function SpaceSettingsPage() {
 
   async function handleDeleteSpace() {
     if (deleteInput !== currentSpace?.name) return
-    await fetch(`/api/spaces/${currentId}`, { method: "DELETE", credentials: "include" })
-    store.invalidate(["spaces", "spaceMembers"])
-    const remaining = spaces.filter((s) => s.id !== currentId)
-    if (remaining[0]) setCurrentId(remaining[0].id)
-    setConfirmDelete(false)
-    setDeleteInput("")
-    toast("Space deleted")
+    try {
+      const res = await fetch(`/api/spaces/${currentId}`, { method: "DELETE", credentials: "include" })
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}))
+        toast.error(err.error || "Failed to delete space")
+        return
+      }
+      store.invalidate(["spaces", "spaceMembers"])
+      const remaining = spaces.filter((s) => s.id !== currentId)
+      if (remaining[0]) setCurrentId(remaining[0].id)
+      setConfirmDelete(false)
+      setDeleteInput("")
+      toast("Space deleted")
+    } catch {
+      toast.error("Failed to delete space")
+    }
   }
 
   return (

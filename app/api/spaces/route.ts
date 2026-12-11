@@ -25,6 +25,22 @@ export async function POST(request: Request) {
     const recordId = body.id as string
     if (!recordId) return Response.json({ error: "data.id required" }, { status: 400 })
 
+    if (typeof body.name === "string" && body.name.trim().toLowerCase() === "personal") {
+      const existingById = await query(`SELECT id FROM public.spaces WHERE id = $1`, [recordId])
+      if (existingById.length === 0) {
+        const existingPersonal = await query(
+          `SELECT s.id FROM public.spaces s
+           INNER JOIN public.space_members m ON m.space_id = s.id
+           WHERE m.user_id = $1 AND LOWER(TRIM(s.name)) = 'personal'
+           LIMIT 1`,
+          [userId]
+        )
+        if (existingPersonal.length > 0) {
+          return Response.json({ error: "Personal space already exists" }, { status: 409 })
+        }
+      }
+    }
+
     const snake = toSnake(TABLE, body)
     const cols = Object.keys(snake)
     const vals = Object.values(snake)

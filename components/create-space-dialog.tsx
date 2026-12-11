@@ -4,6 +4,7 @@ import { useState } from "react"
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
+import { toast } from "sonner"
 
 type CreateSpaceDialogProps = {
   open: boolean
@@ -18,10 +19,20 @@ export function CreateSpaceDialog({ open, onOpenChange, onCreate }: CreateSpaceD
   const handleCreate = async () => {
     if (!name.trim()) return
     setCreating(true)
-    await onCreate(name.trim())
-    setCreating(false)
-    setName("")
-    onOpenChange(false)
+    try {
+      await onCreate(name.trim())
+      setName("")
+      onOpenChange(false)
+    } catch (err) {
+      const message = err instanceof Error && err.message.includes("409")
+        ? "Personal space already exists"
+        : err instanceof Error
+          ? err.message
+          : "Failed to create space"
+      toast.error(message)
+    } finally {
+      setCreating(false)
+    }
   }
 
   return (

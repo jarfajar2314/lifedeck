@@ -7,11 +7,22 @@ export async function DELETE(request: Request, { params }: { params: Promise<{ i
     const userId = await requireAuth(request)
     const { id } = await params
 
-    const existing = await query(`SELECT personal FROM public.spaces WHERE id = $1`, [id])
+    const existing = await query(`SELECT id, name FROM public.spaces WHERE id = $1`, [id])
     if (existing.length === 0) return Response.json({ error: "Not found" }, { status: 404 })
-    if (existing[0].personal) return Response.json({ error: "Cannot delete personal space" }, { status: 403 })
 
     await requireSpaceAccess(userId, id)
+
+    if (String(existing[0].name ?? "").trim().toLowerCase() === "personal") {
+      const personalSpaces = await query(
+        `SELECT s.id FROM public.spaces s
+         INNER JOIN public.space_members m ON m.space_id = s.id
+         WHERE m.user_id = $1 AND LOWER(TRIM(s.name)) = 'personal'`,
+        [userId]
+      )
+      if (personalSpaces.length <= 1) {
+        return Response.json({ error: "Cannot delete your only Personal space" }, { status: 403 })
+      }
+    }
 
     await query(`DELETE FROM public.transactions WHERE space_id = $1`, [id])
     await query(`DELETE FROM public.tasks WHERE space_id = $1`, [id])

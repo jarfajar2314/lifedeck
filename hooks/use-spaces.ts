@@ -71,7 +71,6 @@ export function useSpaces(userId?: string) {
         const psId = uid()
         const inviteCode = Math.random().toString(36).substring(2, 8).toUpperCase()
         await store.persist("spaces", "add", { id: psId, name: "Personal", inviteCode, createdAt: new Date().toISOString() })
-        await store.persist("spaceMembers", "add", { id: uid(), spaceId: psId, userId, role: "owner", joinedAt: new Date().toISOString() })
         store.invalidate(["spaces", "spaceMembers"])
         const created = await store.list<Space>("spaces")
         if (created[0]) {
@@ -79,6 +78,14 @@ export function useSpaces(userId?: string) {
           localStorage.setItem("lifedeck-current-space", created[0].id)
         }
       } catch {
+        store.invalidate(["spaces", "spaceMembers"])
+        try {
+          const existing = await store.list<Space>("spaces")
+          if (existing[0]) {
+            setCurrentIdState(existing[0].id)
+            localStorage.setItem("lifedeck-current-space", existing[0].id)
+          }
+        } catch {}
       } finally {
         creatingPersonalForUser = null
         setInitializing(false)
