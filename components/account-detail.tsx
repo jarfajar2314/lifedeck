@@ -4,6 +4,7 @@ import { useEffect, useState } from "react"
 import { Drawer, DrawerContent, DrawerHeader, DrawerTitle } from "@/components/ui/drawer"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Separator } from "@/components/ui/separator"
 import { useTransactions } from "@/hooks/use-db"
 import { toast } from "sonner"
@@ -185,24 +186,31 @@ export function AccountDetail({ account, open, onOpenChange, accounts, spaceId }
                   placeholder="Amount"
                   type="text"
                   inputMode="decimal"
-                  className="h-10 text-sm"
+                  className="text-sm"
                   autoFocus
                 />
-                <select
-                  value={transferTargetId}
-                  onChange={(e) => setTransferTargetId(e.target.value)}
-                  className="flex h-10 w-full rounded-lg border border-input bg-background px-3 py-2 text-sm"
-                >
-                  <option value="">Select target account</option>
-                  {otherAccounts.map((a) => (
-                    <option key={a.id} value={a.id}>{a.name} ({formatCurrency(a.balance, currency)})</option>
-                  ))}
-                </select>
+                <Select value={transferTargetId} onValueChange={(v) => setTransferTargetId(v ?? "")}>
+                  <SelectTrigger className="w-full" aria-label="Target account">
+                    <SelectValue placeholder="Select target account">
+                      {(() => {
+                        const t = otherAccounts.find((a) => a.id === transferTargetId)
+                        return t ? `${t.name} (${formatCurrency(t.balance, currency)})` : undefined
+                      })()}
+                    </SelectValue>
+                  </SelectTrigger>
+                  <SelectContent>
+                    {otherAccounts.map((a) => (
+                      <SelectItem key={a.id} value={a.id} label={a.name}>
+                        {a.name} ({formatCurrency(a.balance, currency)})
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
                 <Input
                   value={transferNote}
                   onChange={(e) => setTransferNote(e.target.value)}
                   placeholder="Note (optional)"
-                  className="h-10 text-sm"
+                  className="text-sm"
                 />
                 <div className="flex gap-2">
                   <Button size="sm" onClick={handleTransfer} disabled={!transferAmount || isNaN(parseFloat(transferAmount)) || !transferTargetId} className="flex-1">

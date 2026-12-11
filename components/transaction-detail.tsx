@@ -94,8 +94,8 @@ export function TransactionDetail({ transaction, open, onOpenChange, onUpdate, o
     : (tx?.type === "transfer" ? "↔" : inflow ? "↑" : "↓")
 
   const loggedDate = new Date(tx?.loggedAt ?? 0)
-  const formattedDate = loggedDate.toLocaleDateString("id-ID", { weekday: "long", year: "numeric", month: "long", day: "numeric" })
-  const formattedTime = loggedDate.toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" })
+  const formattedDate = loggedDate.toLocaleDateString("en-US", { weekday: "short", year: "numeric", month: "short", day: "numeric" })
+  const formattedTime = loggedDate.toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit" })
 
   return (
     <Sheet open={open} onOpenChange={(v) => { onOpenChange(v); if (!v) { setEditing(false); setConfirmDelete(false) } }}>

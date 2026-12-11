@@ -127,7 +127,7 @@ export function ExpenseKeypad({ onAmount, onClose, accounts, categories, keyword
               aria-checked={active}
               onClick={() => setTxType(typeOpt)}
               className={cn(
-                "relative min-h-9 rounded-full py-1.5 text-xs font-medium transition-colors",
+                "relative min-h-11 rounded-full py-1.5 text-xs font-medium transition-colors",
                 active
                   ? typeOpt === "expense"
                     ? "text-destructive-foreground"
@@ -191,7 +191,7 @@ export function ExpenseKeypad({ onAmount, onClose, accounts, categories, keyword
                 type="button"
                 onClick={() => setSelectedCategoryId(active ? undefined : cat.id)}
                 className={cn(
-                  "inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium transition-colors",
+                  "inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-full px-3.5 py-2 text-xs font-medium transition-colors",
                   active
                     ? "bg-accent-color text-accent-color-foreground shadow-sm"
                     : "glass-surface text-foreground/85 hover:bg-foreground/[0.06]"
@@ -228,7 +228,7 @@ export function ExpenseKeypad({ onAmount, onClose, accounts, categories, keyword
                 type="button"
                 onClick={() => setSelectedAccountId(account.id)}
                 className={cn(
-                  "inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium transition-colors",
+                  "inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-full px-3.5 py-2 text-xs font-medium transition-colors",
                   active
                     ? "bg-accent-color text-accent-color-foreground shadow-sm"
                     : "glass-surface text-foreground/85 hover:bg-foreground/[0.06]"

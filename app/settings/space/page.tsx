@@ -10,7 +10,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Separator } from "@/components/ui/separator"
-import { Copy, Check, RotateCcw, Users, Wallet, CreditCard, Palette, Trash2, Pencil, X, Plus, Loader2 } from "lucide-react"
+import { Copy, Check, RotateCcw, Users, Wallet, CreditCard, Palette, Trash2, Pencil, X, Plus, Loader2, ChevronRight } from "lucide-react"
 import { Avatar, AvatarFallback } from "@/components/ui/avatar"
 import { UserMenu } from "@/components/user-menu"
 import { AppHeader } from "@/components/app-header"
@@ -197,14 +197,15 @@ export default function SpaceSettingsPage() {
                 <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Accounts</p>
                 <Link
                   href="/settings/space/accounts"
-                  className="text-xs text-muted-foreground hover:text-foreground underline underline-offset-2"
+                  className="inline-flex min-h-11 items-center gap-0.5 px-2 -mr-2 text-xs font-medium text-accent-color transition-opacity hover:opacity-80"
                 >
                   Manage
+                  <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
                 </Link>
               </div>
-              <div className="flex flex-col gap-1">
+              <div className="overflow-hidden rounded-2xl bg-secondary/50 divide-y divide-border/60">
                 {accounts.map((a) => (
-                  <div key={a.id} className="flex items-center justify-between rounded-lg bg-secondary/50 px-3 py-2">
+                  <div key={a.id} className="flex min-h-12 items-center justify-between px-3.5 py-1.5">
                     <div className="flex items-center gap-2">
                       <AccountBadge account={a} />
                       <span className="text-sm font-medium">{a.name}</span>
@@ -223,14 +224,14 @@ export default function SpaceSettingsPage() {
               {showAddAccount ? (
                 <div className="flex flex-col gap-2 mt-2">
                   <div className="flex items-center gap-2">
-                    <Input value={newAccountName} onChange={(e) => setNewAccountName(capitalize(e.target.value))} placeholder="Account name" className="h-8 text-sm flex-1" onKeyDown={(e) => { if (e.key === "Enter") handleAddAccount() }} autoFocus />
+                    <Input value={newAccountName} onChange={(e) => setNewAccountName(capitalize(e.target.value))} placeholder="Account name" className="text-sm flex-1" onKeyDown={(e) => { if (e.key === "Enter") handleAddAccount() }} autoFocus />
                     <Button size="sm" onClick={handleAddAccount} disabled={!newAccountName.trim()}>Save</Button>
                     <Button size="sm" variant="ghost" onClick={() => { setShowAddAccount(false); setNewAccountName(""); setNewAccountIcon("") }}>Cancel</Button>
                   </div>
                   <button
                     type="button"
                     onClick={() => setIconBrowserFor(true)}
-                    className="flex h-7 items-center gap-1.5 rounded-lg border border-input bg-background px-2.5 text-xs text-muted-foreground hover:text-foreground transition-colors self-start"
+                    className="flex min-h-10 items-center gap-1.5 rounded-lg border border-input bg-background px-2.5 text-xs text-muted-foreground hover:text-foreground transition-colors self-start"
                   >
                     {newAccountIcon ? (
                       <>
@@ -243,7 +244,7 @@ export default function SpaceSettingsPage() {
                   </button>
                 </div>
               ) : (
-                <button onClick={() => setShowAddAccount(true)} className="flex items-center gap-2 rounded-lg px-3 py-2 text-sm text-muted-foreground hover:bg-secondary transition-colors mt-1">
+                <button onClick={() => setShowAddAccount(true)} className="flex min-h-11 items-center gap-2 rounded-lg px-3 py-2 text-sm text-muted-foreground hover:bg-secondary transition-colors mt-1">
                   <Plus className="h-4 w-4" /> Add Account
                 </button>
               )}
@@ -257,7 +258,7 @@ export default function SpaceSettingsPage() {
               <div className="flex flex-wrap gap-1.5">
                 <button
                   onClick={() => handleSetDefaultAccount(undefined)}
-                  className={cn("rounded-lg px-3 py-2 text-xs font-medium transition-colors", !currentMember?.defaultAccountId ? "bg-accent-color text-accent-color-foreground shadow-sm" : "bg-secondary text-secondary-foreground hover:bg-secondary/80")}
+                  className={cn("min-h-11 rounded-lg px-3.5 py-2 text-xs font-medium transition-colors", !currentMember?.defaultAccountId ? "bg-accent-color text-accent-color-foreground shadow-sm" : "bg-secondary text-secondary-foreground hover:bg-secondary/80")}
                 >
                   None
                 </button>
@@ -265,7 +266,7 @@ export default function SpaceSettingsPage() {
                   <button
                     key={a.id}
                     onClick={() => handleSetDefaultAccount(a.id)}
-                    className={cn("rounded-lg px-3 py-2 text-xs font-medium transition-colors flex items-center gap-1.5", currentMember?.defaultAccountId === a.id ? "bg-accent-color text-accent-color-foreground shadow-sm" : "bg-secondary text-secondary-foreground hover:bg-secondary/80")}
+                    className={cn("min-h-11 rounded-lg px-3.5 py-2 text-xs font-medium transition-colors flex items-center gap-1.5", currentMember?.defaultAccountId === a.id ? "bg-accent-color text-accent-color-foreground shadow-sm" : "bg-secondary text-secondary-foreground hover:bg-secondary/80")}
                   >
                     <AccountBadge account={a} size="sm" />
                     {a.name}
@@ -282,9 +283,10 @@ export default function SpaceSettingsPage() {
                 <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Categories</p>
                 <Link
                   href="/settings/space/category"
-                  className="text-xs text-muted-foreground hover:text-foreground underline underline-offset-2"
+                  className="inline-flex min-h-11 items-center gap-0.5 px-2 -mr-2 text-xs font-medium text-accent-color transition-opacity hover:opacity-80"
                 >
                   Manage
+                  <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
                 </Link>
               </div>
               <p className="text-xs text-muted-foreground">Edit categories, colors, icons, and auto-categorization keywords.</p>
@@ -294,26 +296,29 @@ export default function SpaceSettingsPage() {
 
             <section aria-label="Members">
               <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-2">Members</p>
-              <div className="flex flex-col gap-1">
-                {spaceMembers.map((m) => {
-                  const isYou = m.userId === user?.id
-                  const memberName = m.displayName || (isYou ? user?.name : null) || "Unknown"
-                  const initial = memberName.charAt(0).toUpperCase()
-                  return (
-                    <div key={m.id} className="flex items-center justify-between rounded-lg bg-secondary/50 px-3 py-2">
-                      <div className="flex items-center gap-2">
-                        <Avatar size="sm">
-                          <AvatarFallback className="text-[10px]">{initial}</AvatarFallback>
-                        </Avatar>
-                        <span className="text-sm font-medium">{memberName}</span>
-                        {isYou && <span className="text-[10px] text-muted-foreground">(you)</span>}
+              {spaceMembers.length === 0 ? (
+                <p className="text-sm text-muted-foreground py-2">No members</p>
+              ) : (
+                <div className="overflow-hidden rounded-2xl bg-secondary/50 divide-y divide-border/60">
+                  {spaceMembers.map((m) => {
+                    const isYou = m.userId === user?.id
+                    const memberName = m.displayName || (isYou ? user?.name : null) || "Unknown"
+                    const initial = memberName.charAt(0).toUpperCase()
+                    return (
+                      <div key={m.id} className="flex min-h-12 items-center justify-between px-3.5 py-2">
+                        <div className="flex items-center gap-2">
+                          <Avatar size="sm">
+                            <AvatarFallback className="text-[10px]">{initial}</AvatarFallback>
+                          </Avatar>
+                          <span className="text-sm font-medium">{memberName}</span>
+                          {isYou && <span className="text-[10px] text-muted-foreground">(you)</span>}
+                        </div>
+                        <span className="text-xs text-muted-foreground">{m.role === "owner" ? "Owner" : "Member"}</span>
                       </div>
-                      <span className="text-xs text-muted-foreground">{m.role === "owner" ? "Owner" : "Member"}</span>
-                    </div>
-                  )
-                })}
-                {spaceMembers.length === 0 && <p className="text-sm text-muted-foreground py-2">No members</p>}
-              </div>
+                    )
+                  })}
+                </div>
+              )}
             </section>
 
             {canDeleteSpace && (

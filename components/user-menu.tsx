@@ -82,34 +82,36 @@ export function UserMenu({ open, onOpenChange, currentSpaceId }: UserMenuProps) 
           <Separator />
 
           {/* Shortcuts */}
-          <section aria-label="Shortcuts" className="py-4 space-y-1">
-            <Link
-              href="/reports"
-              onClick={() => onOpenChange(false)}
-              className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors hover:bg-secondary/50"
-            >
-              <BarChart2 className="h-4 w-4 text-muted-foreground" />
-              Reports & Analytics
-              <ChevronRight className="h-3.5 w-3.5 ml-auto text-muted-foreground" />
-            </Link>
-            <Link
-              href="/settings/user"
-              onClick={() => onOpenChange(false)}
-              className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors hover:bg-secondary/50"
-            >
-              <User className="h-4 w-4 text-muted-foreground" />
-              User Settings
-              <ChevronRight className="h-3.5 w-3.5 ml-auto text-muted-foreground" />
-            </Link>
-            <Link
-              href="/settings/space"
-              onClick={() => onOpenChange(false)}
-              className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors hover:bg-secondary/50"
-            >
-              <Settings className="h-4 w-4 text-muted-foreground" />
-              Space Settings
-              <ChevronRight className="h-3.5 w-3.5 ml-auto text-muted-foreground" />
-            </Link>
+          <section aria-label="Shortcuts" className="py-4">
+            <div className="overflow-hidden rounded-2xl bg-secondary/40 divide-y divide-border/50">
+              <Link
+                href="/reports"
+                onClick={() => onOpenChange(false)}
+                className="flex min-h-12 items-center gap-3 px-3.5 py-2.5 text-sm font-medium transition-colors hover:bg-secondary/50"
+              >
+                <BarChart2 className="h-4 w-4 text-muted-foreground" />
+                Reports & Analytics
+                <ChevronRight className="h-3.5 w-3.5 ml-auto text-muted-foreground" />
+              </Link>
+              <Link
+                href="/settings/user"
+                onClick={() => onOpenChange(false)}
+                className="flex min-h-12 items-center gap-3 px-3.5 py-2.5 text-sm font-medium transition-colors hover:bg-secondary/50"
+              >
+                <User className="h-4 w-4 text-muted-foreground" />
+                User Settings
+                <ChevronRight className="h-3.5 w-3.5 ml-auto text-muted-foreground" />
+              </Link>
+              <Link
+                href="/settings/space"
+                onClick={() => onOpenChange(false)}
+                className="flex min-h-12 items-center gap-3 px-3.5 py-2.5 text-sm font-medium transition-colors hover:bg-secondary/50"
+              >
+                <Settings className="h-4 w-4 text-muted-foreground" />
+                Space Settings
+                <ChevronRight className="h-3.5 w-3.5 ml-auto text-muted-foreground" />
+              </Link>
+            </div>
           </section>
 
           <Separator />
