@@ -12,7 +12,7 @@ import { ExpenseKeypad } from "@/components/expense-keypad"
 import { UserMenu } from "@/components/user-menu"
 import { AccountDetail } from "@/components/account-detail"
 import { OfflineIndicator } from "@/components/offline-indicator"
-import { Drawer, DrawerContent } from "@/components/ui/drawer"
+import { Drawer, DrawerContent, DrawerHeader, DrawerTitle, DrawerDescription } from "@/components/ui/drawer"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { useAuth } from "@/components/auth-provider"
@@ -21,7 +21,7 @@ import { useSpaces } from "@/hooks/use-spaces"
 import { useRealtime } from "@/hooks/use-realtime"
 import { haptics } from "@/lib/haptics"
 import { Skeleton } from "@/components/ui/skeleton"
-import { Wallet, CreditCard, StickyNote, Plus, ArrowUpRight } from "lucide-react"
+import { Wallet, CreditCard, StickyNote, Plus, ArrowUpRight, Layers } from "lucide-react"
 import { toast } from "sonner"
 import { uid } from "@/lib/uid"
 import * as store from "@/lib/data-store"
@@ -33,6 +33,7 @@ export function Dashboard() {
   const { spaces, currentId, setCurrentId, createSpace, joinSpace, regenerateInviteCode, members } = useSpaces(user?.id)
   const [keypadOpen, setKeypadOpen] = useState(false)
   const [userMenuOpen, setUserMenuOpen] = useState(false)
+  const [walletOpen, setWalletOpen] = useState(false)
   const [selectedAccount, setSelectedAccount] = useState<Account | null>(null)
 
   useRealtime()
@@ -241,18 +242,22 @@ export function Dashboard() {
                 <CardTitle id="accounts-heading" className="flex items-center gap-2 text-base">
                   <CreditCard className="h-4 w-4" aria-hidden="true" /> Accounts
                 </CardTitle>
-                <Link
-                  href="/settings/space/accounts"
-                  className="flex h-8 items-center gap-1 rounded-lg px-2.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-secondary/50"
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => setWalletOpen(true)}
+                  className="text-muted-foreground"
                 >
-                  See All <ArrowUpRight className="h-3 w-3" />
-                </Link>
+                  <Layers className="h-3.5 w-3.5" aria-hidden="true" />
+                  {accounts.length > 4 ? `+${accounts.length - 4} More` : "More"}
+                </Button>
               </CardHeader>
               <CardContent>
                 {accountsLoading ? (
-                  <div className="flex gap-3 overflow-x-auto pb-1">
-                    {[0, 1, 2].map((i) => (
-                      <div key={i} className="flex w-44 shrink-0 flex-col justify-between gap-4 rounded-2xl glass-surface p-3.5">
+                  <div className="grid grid-cols-2 gap-2.5">
+                    {[0, 1].map((i) => (
+                      <div key={i} className="flex min-h-24 flex-col justify-between gap-3 rounded-2xl glass-surface p-3.5">
                         <div className="flex items-center gap-2">
                           <Skeleton className="h-5 w-5 rounded-full" />
                           <Skeleton className="h-3.5 w-20" />
@@ -264,7 +269,8 @@ export function Dashboard() {
                 ) : (
                   <AccountCardDeck
                     accounts={accounts}
-                    variant="compact"
+                    variant="bento"
+                    limit={4}
                     onSelect={setSelectedAccount}
                   />
                 )}
@@ -300,6 +306,34 @@ export function Dashboard() {
       <Drawer open={keypadOpen} onOpenChange={setKeypadOpen}>
         <DrawerContent aria-label="Expense keypad">
           <ExpenseKeypad onAmount={handleKeypadExpense} onClose={() => setKeypadOpen(false)} accounts={accounts} categories={categories} keywordMap={keywordMap} />
+        </DrawerContent>
+      </Drawer>
+
+      <Drawer open={walletOpen} onOpenChange={setWalletOpen}>
+        <DrawerContent aria-label="Accounts wallet">
+          <DrawerHeader>
+            <DrawerTitle>Accounts</DrawerTitle>
+            <DrawerDescription>
+              {accounts.length} {accounts.length === 1 ? "account" : "accounts"} in this space. Tap a card to expand.
+            </DrawerDescription>
+          </DrawerHeader>
+          <div className="flex flex-col gap-4 overflow-y-auto px-4 pb-6 pt-2">
+            <AccountCardDeck
+              accounts={accounts}
+              variant="stack"
+              onSelect={(acc) => {
+                setWalletOpen(false)
+                setSelectedAccount(acc)
+              }}
+            />
+            <Link
+              href="/settings/space/accounts"
+              onClick={() => setWalletOpen(false)}
+              className="inline-flex h-11 w-full items-center justify-center gap-1.5 rounded-xl glass-surface text-sm font-medium text-foreground transition-colors hover:bg-foreground/[0.06]"
+            >
+              Manage Accounts <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
+            </Link>
+          </div>
         </DrawerContent>
       </Drawer>
 

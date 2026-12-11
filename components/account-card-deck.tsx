@@ -2,7 +2,7 @@
 
 import { useState } from "react"
 import { motion } from "framer-motion"
-import { Pencil, Trash2 } from "lucide-react"
+import { ArrowUpRight, Pencil, Trash2 } from "lucide-react"
 import { AccountBadge, AccountIcon } from "@/components/account-badge"
 import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
@@ -10,7 +10,8 @@ import type { Account } from "@/lib/db"
 
 type AccountCardDeckProps = {
   accounts: Account[]
-  variant: "compact" | "stack"
+  variant: "bento" | "stack"
+  limit?: number
   onSelect?: (account: Account) => void
   onEdit?: (account: Account) => void
   onDelete?: (account: Account) => void
@@ -25,6 +26,7 @@ function formatBalance(balance: number): string {
 export function AccountCardDeck({
   accounts,
   variant,
+  limit,
   onSelect,
   onEdit,
   onDelete,
@@ -35,14 +37,15 @@ export function AccountCardDeck({
 
   if (accounts.length === 0) return null
 
-  if (variant === "compact") {
+  if (variant === "bento") {
+    const displayed = limit ? accounts.slice(0, limit) : accounts
     return (
       <div
-        className="flex gap-3 overflow-x-auto pb-1 snap-x snap-mandatory"
+        className="grid grid-cols-2 gap-2.5"
         role="list"
         aria-label="Account cards"
       >
-        {accounts.map((acc) => {
+        {displayed.map((acc) => {
           const color = acc.color || "#6B7280"
           return (
             <motion.button
@@ -51,9 +54,9 @@ export function AccountCardDeck({
               whileTap={{ scale: 0.97 }}
               onClick={() => onSelect?.(acc)}
               role="listitem"
-              className="relative flex w-44 shrink-0 snap-start flex-col justify-between gap-4 overflow-hidden rounded-2xl glass-surface p-3.5 text-left transition-colors"
+              className="relative flex min-h-24 flex-col justify-between gap-3 overflow-hidden rounded-2xl glass-surface p-3.5 text-left transition-colors"
               style={{
-                backgroundImage: `linear-gradient(135deg, ${color}28 0%, ${color}0a 60%, transparent 100%)`,
+                backgroundImage: `linear-gradient(135deg, ${color}26 0%, ${color}08 60%, transparent 100%)`,
                 borderColor: `${color}38`,
               }}
             >
@@ -145,6 +148,19 @@ export function AccountCardDeck({
                   {formatBalance(acc.balance)}
                 </p>
                 <div className="flex items-center gap-1">
+                  {onSelect && (
+                    <Button
+                      type="button"
+                      variant="glass"
+                      size="sm"
+                      onClick={(e) => {
+                        e.stopPropagation()
+                        onSelect(acc)
+                      }}
+                    >
+                      Details <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+                    </Button>
+                  )}
                   {onEdit && (
                     <Button
                       type="button"
