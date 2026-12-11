@@ -8,11 +8,13 @@ import { OfflineIndicator } from "@/components/offline-indicator"
 import { Loader2 } from "lucide-react"
 import { AppHeader } from "@/components/app-header"
 import { UserMenu } from "@/components/user-menu"
+import { MonthFilter } from "@/components/month-filter"
 import { PeriodToggle } from "@/components/reports/period-toggle"
 import { SummaryCards } from "@/components/reports/summary-cards"
 import { SpendingBarChart } from "@/components/reports/spending-bar-chart"
 import { CategoryBreakdown } from "@/components/reports/category-breakdown"
 import { AccountSummary } from "@/components/reports/account-summary"
+import { type DateRange, getPresetRange } from "@/lib/date-filter"
 import {
   groupByMonth,
   groupByWeek,
@@ -27,11 +29,22 @@ export default function ReportsPage() {
     useSpaces(user?.id)
 
   const [period, setPeriod] = useState<"month" | "week">("month")
+  const [dateRange, setDateRange] = useState<DateRange>(() => getPresetRange("this-month"))
   const [userMenuOpen, setUserMenuOpen] = useState(false)
 
   const { items: transactions, loading: txLoading } = useTransactions(currentId)
   const { items: accounts } = useAccounts(currentId)
   const { items: categories } = useCategories(currentId)
+
+  const periodTransactions = useMemo(() => {
+    if (!dateRange) return transactions
+    const from = dateRange.from.getTime()
+    const to = dateRange.to.getTime()
+    return transactions.filter((t) => {
+      const ts = new Date(t.loggedAt).getTime()
+      return ts >= from && ts <= to
+    })
+  }, [transactions, dateRange])
 
   // Computation
   const barData = useMemo(() => {
@@ -41,16 +54,16 @@ export default function ReportsPage() {
   }, [transactions, period])
 
   const catData = useMemo(() => {
-    return groupByCategory(transactions, categories)
-  }, [transactions, categories])
+    return groupByCategory(periodTransactions, categories)
+  }, [periodTransactions, categories])
 
   const accountData = useMemo(() => {
-    return groupByAccount(transactions, accounts)
-  }, [transactions, accounts])
+    return groupByAccount(periodTransactions, accounts)
+  }, [periodTransactions, accounts])
 
   const summary = useMemo(() => {
-    return computeSummary(transactions, categories)
-  }, [transactions, categories])
+    return computeSummary(periodTransactions, categories)
+  }, [periodTransactions, categories])
 
   if (isPending || txLoading) {
     return (
@@ -85,9 +98,12 @@ export default function ReportsPage() {
       />
 
       <main id="main-content" className="mx-auto flex w-full max-w-2xl flex-1 flex-col gap-4 px-4 py-4">
-        <div className="flex items-center justify-between">
-          <h1 className="text-lg font-bold">Reports & Analytics</h1>
-          <PeriodToggle value={period} onValueChange={setPeriod} />
+        <div className="flex flex-col gap-3">
+          <div className="flex items-center justify-between">
+            <h1 className="text-lg font-bold">Reports & Analytics</h1>
+            <PeriodToggle value={period} onValueChange={setPeriod} />
+          </div>
+          <MonthFilter range={dateRange} onChange={setDateRange} className="w-full" />
         </div>
 
         <SummaryCards summary={summary} />

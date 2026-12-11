@@ -9,10 +9,12 @@ import { TransactionList } from "@/components/transaction-list"
 import { MonthFilter } from "@/components/month-filter"
 import { OfflineIndicator } from "@/components/offline-indicator"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { Drawer, DrawerContent, DrawerHeader, DrawerTitle, DrawerDescription } from "@/components/ui/drawer"
+import { Button } from "@/components/ui/button"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Badge } from "@/components/ui/badge"
 import Link from "next/link"
-import { Receipt, Filter, Loader2, BarChart2, X } from "lucide-react"
+import { Receipt, SlidersHorizontal, Loader2, BarChart2, X } from "lucide-react"
 import { AppHeader } from "@/components/app-header"
 import { UserMenu } from "@/components/user-menu"
 import { AccountBadge } from "@/components/account-badge"
@@ -51,6 +53,7 @@ function TransactionsPageContent() {
   const { user, isPending } = useAuth()
   const { spaces, currentId, setCurrentId, createSpace, joinSpace, regenerateInviteCode } = useSpaces(user?.id)
   const [userMenuOpen, setUserMenuOpen] = useState(false)
+  const [filterOpen, setFilterOpen] = useState(false)
 
   const { items: accounts } = useAccounts(currentId)
   const { items: categories } = useCategories(currentId)
@@ -80,6 +83,7 @@ function TransactionsPageContent() {
   const isDefaultRange = matchingPreset(dateRange) === "this-month" && !searchParams.get("range") && !searchParams.get("from")
   const selectedAccount = accounts.find((a) => a.id === accountFilter)
   const selectedCategory = categories.find((c) => c.id === categoryFilter)
+  const extraFilterCount = (accountFilter ? 1 : 0) + (categoryFilter ? 1 : 0)
   const activeChips = [
     !isDefaultRange && { key: "date", label: formatRangeLabel(dateRange), onRemove: () => updateParams({ range: null, from: null, to: null }) },
     selectedAccount && { key: "account", label: selectedAccount.name, onRemove: () => updateParams({ account: null }) },
@@ -122,62 +126,25 @@ function TransactionsPageContent() {
 
         <div className="glass-surface border-x-0 border-t-0 border-b border-border/60 px-4 py-2.5">
           <div className="mx-auto flex max-w-2xl flex-col gap-2">
-            <div className="flex items-center gap-2 overflow-x-auto">
-              <Filter className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+            <div className="flex items-center gap-2">
+              <MonthFilter range={dateRange} onChange={updateRange} className="flex-1 min-w-0" />
 
-              <Select value={accountFilter} onValueChange={(v) => updateParams({ account: (v as string) || null })}>
-                <SelectTrigger className="h-9 shrink-0">
-                  <SelectValue placeholder="All accounts">
-                    {selectedAccount ? (
-                      <span className="flex items-center gap-1.5">
-                        <AccountBadge account={selectedAccount} size="sm" />
-                        {selectedAccount.name}
-                      </span>
-                    ) : (
-                      "All accounts"
-                    )}
-                  </SelectValue>
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="" label="All accounts">All accounts</SelectItem>
-                  {accounts.map((a) => (
-                    <SelectItem key={a.id} value={a.id} label={a.name}>
-                      <span className="flex items-center gap-1.5">
-                        <AccountBadge account={a} size="sm" />
-                        {a.name}
-                      </span>
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-
-              <Select value={categoryFilter} onValueChange={(v) => updateParams({ category: (v as string) || null })}>
-                <SelectTrigger className="h-9 shrink-0">
-                  <SelectValue placeholder="All categories">
-                    {selectedCategory ? (
-                      <span className="flex items-center gap-1.5">
-                        <CategoryBadge category={selectedCategory} size="sm" />
-                        {selectedCategory.name}
-                      </span>
-                    ) : (
-                      "All categories"
-                    )}
-                  </SelectValue>
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="" label="All categories">All categories</SelectItem>
-                  {categories.map((c) => (
-                    <SelectItem key={c.id} value={c.id} label={c.name}>
-                      <span className="flex items-center gap-1.5">
-                        <CategoryBadge category={c} size="sm" />
-                        {c.name}
-                      </span>
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-
-              <MonthFilter range={dateRange} onChange={updateRange} />
+              <Button
+                type="button"
+                variant={extraFilterCount > 0 ? "default" : "glass"}
+                size="lg"
+                onClick={() => setFilterOpen(true)}
+                className="shrink-0 gap-1.5 px-3.5"
+                aria-label="Filter transactions"
+              >
+                <SlidersHorizontal className="h-4 w-4" aria-hidden="true" />
+                <span>Filter</span>
+                {extraFilterCount > 0 && (
+                  <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-background/20 px-1.5 text-[11px] font-bold tabular-nums">
+                    {extraFilterCount}
+                  </span>
+                )}
+              </Button>
             </div>
 
             {activeChips.length > 0 && (
@@ -236,6 +203,95 @@ function TransactionsPageContent() {
           </CardContent>
         </Card>
       </main>
+
+      <Drawer open={filterOpen} onOpenChange={setFilterOpen}>
+        <DrawerContent aria-label="Filter transactions">
+          <DrawerHeader>
+            <DrawerTitle>Filter Transactions</DrawerTitle>
+            <DrawerDescription>Narrow down by account or category.</DrawerDescription>
+          </DrawerHeader>
+          <div className="flex flex-col gap-4 px-4 pb-6 pt-3">
+            <div className="flex flex-col gap-1.5">
+              <label className="text-xs font-medium text-muted-foreground">Account</label>
+              <Select value={accountFilter} onValueChange={(v) => updateParams({ account: (v as string) || null })}>
+                <SelectTrigger className="h-11 w-full">
+                  <SelectValue placeholder="All accounts">
+                    {selectedAccount ? (
+                      <span className="flex items-center gap-1.5">
+                        <AccountBadge account={selectedAccount} size="sm" />
+                        {selectedAccount.name}
+                      </span>
+                    ) : (
+                      "All accounts"
+                    )}
+                  </SelectValue>
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="" label="All accounts">All accounts</SelectItem>
+                  {accounts.map((a) => (
+                    <SelectItem key={a.id} value={a.id} label={a.name}>
+                      <span className="flex items-center gap-1.5">
+                        <AccountBadge account={a} size="sm" />
+                        {a.name}
+                      </span>
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div className="flex flex-col gap-1.5">
+              <label className="text-xs font-medium text-muted-foreground">Category</label>
+              <Select value={categoryFilter} onValueChange={(v) => updateParams({ category: (v as string) || null })}>
+                <SelectTrigger className="h-11 w-full">
+                  <SelectValue placeholder="All categories">
+                    {selectedCategory ? (
+                      <span className="flex items-center gap-1.5">
+                        <CategoryBadge category={selectedCategory} size="sm" />
+                        {selectedCategory.name}
+                      </span>
+                    ) : (
+                      "All categories"
+                    )}
+                  </SelectValue>
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="" label="All categories">All categories</SelectItem>
+                  {categories.map((c) => (
+                    <SelectItem key={c.id} value={c.id} label={c.name}>
+                      <span className="flex items-center gap-1.5">
+                        <CategoryBadge category={c} size="sm" />
+                        {c.name}
+                      </span>
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div className="flex gap-2 pt-2">
+              <Button
+                type="button"
+                variant="glass"
+                size="lg"
+                className="flex-1"
+                disabled={extraFilterCount === 0}
+                onClick={() => updateParams({ account: null, category: null })}
+              >
+                Reset
+              </Button>
+              <Button
+                type="button"
+                size="lg"
+                className="flex-1"
+                onClick={() => setFilterOpen(false)}
+              >
+                Done
+              </Button>
+            </div>
+          </div>
+        </DrawerContent>
+      </Drawer>
 
       <UserMenu open={userMenuOpen} onOpenChange={setUserMenuOpen} currentSpaceId={currentId} />
     </div>

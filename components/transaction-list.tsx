@@ -73,6 +73,8 @@ export function TransactionList({ spaceId, limit, accounts, categories, accountF
   const accountMap = new Map(accounts.map((a) => [a.id, a]))
   const categoryMap = new Map(categories.map((c) => [c.id, c]))
 
+  const hasFilters = Boolean(accountFilter || categoryFilter || dateRange !== undefined)
+
   const { displayed, totalExpenses, totalIncome } = useMemo(() => {
     let filtered = items
 
@@ -126,11 +128,21 @@ export function TransactionList({ spaceId, limit, accounts, categories, accountF
       merged.push(tx)
     }
 
-    const expenses = filtered
+    const now = new Date()
+    const currentYear = now.getFullYear()
+    const currentMonth = now.getMonth()
+    const summarySource = hasFilters
+      ? filtered
+      : filtered.filter((t) => {
+          const d = new Date(t.loggedAt)
+          return d.getFullYear() === currentYear && d.getMonth() === currentMonth
+        })
+
+    const expenses = summarySource
       .filter((t) => t.type === "expense" || (accountFilter && t.type === "transfer" && !isInflow(t.type, t.transferDirection)))
       .reduce((sum, t) => sum + t.amount, 0)
 
-    const income = filtered
+    const income = summarySource
       .filter((t) => t.type === "income" || (accountFilter && t.type === "transfer" && isInflow(t.type, t.transferDirection)))
       .reduce((sum, t) => sum + t.amount, 0)
 
@@ -156,7 +168,7 @@ export function TransactionList({ spaceId, limit, accounts, categories, accountF
       totalExpenses: expenses,
       totalIncome: income,
     }
-  }, [items, accountMap, limit, accountFilter, categoryFilter, dateRange, groupByDate])
+  }, [items, accountMap, limit, accountFilter, categoryFilter, dateRange, groupByDate, hasFilters])
 
   if (loading) {
     return (
@@ -174,8 +186,6 @@ export function TransactionList({ spaceId, limit, accounts, categories, accountF
       </div>
     )
   }
-
-  const hasFilters = Boolean(accountFilter || categoryFilter || dateRange !== undefined)
 
   if (displayed.length === 0) {
     const filterParts = [
@@ -196,7 +206,7 @@ export function TransactionList({ spaceId, limit, accounts, categories, accountF
       <div className="flex flex-col gap-1" role="region" aria-label="Transactions">
         <div className="flex items-center justify-between px-1 pb-2">
           <span className="text-xs text-muted-foreground">
-            {hasFilters ? "Total (Filtered)" : "Recent"}
+            {hasFilters ? "Total (Filtered)" : "This Month"}
           </span>
           <div className="flex items-center gap-2 text-sm font-semibold tabular-nums">
             {hasFilters ? (

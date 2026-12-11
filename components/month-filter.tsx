@@ -28,9 +28,10 @@ const MONTH_ABBR = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep
 type MonthFilterProps = {
   range: DateRange
   onChange: (range: DateRange) => void
+  className?: string
 }
 
-export function MonthFilter({ range, onChange }: MonthFilterProps) {
+export function MonthFilter({ range, onChange, className }: MonthFilterProps) {
   const [open, setOpen] = useState(false)
   const [gridYear, setGridYear] = useState(() => (range?.from ?? new Date()).getFullYear())
 
@@ -50,7 +51,7 @@ export function MonthFilter({ range, onChange }: MonthFilterProps) {
   }
 
   return (
-    <div className="flex h-11 shrink-0 items-center gap-0.5 rounded-lg border border-input bg-background pr-1">
+    <div className={cn("flex h-11 items-center gap-0.5 rounded-xl glass-surface pr-1", className)}>
       <button
         type="button"
         onClick={() => onChange(shiftMonth(range, -1))}
@@ -123,7 +124,7 @@ export function MonthFilter({ range, onChange }: MonthFilterProps) {
                   onClick={() => selectMonth(i)}
                   className={cn(
                     "flex h-9 items-center justify-center rounded-md text-xs transition-colors hover:bg-secondary",
-                    isActive ? "bg-primary text-primary-foreground hover:bg-primary/90" : "text-foreground"
+                    isActive ? "bg-accent-color text-accent-color-foreground font-medium" : "text-foreground"
                   )}
                 >
                   {label}
