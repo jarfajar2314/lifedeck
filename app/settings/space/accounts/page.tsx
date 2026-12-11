@@ -1,6 +1,7 @@
 "use client"
 
-import { useState } from "react"
+import { useEffect, useState } from "react"
+import { Reorder } from "framer-motion"
 import { useAuth } from "@/components/auth-provider"
 import { useAccounts } from "@/hooks/use-db"
 import { useSpaces } from "@/hooks/use-spaces"
@@ -8,14 +9,16 @@ import { OfflineIndicator } from "@/components/offline-indicator"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
-import { Plus, X, Check, Wallet, Loader2 } from "lucide-react"
+import { ArrowUpDown, ChevronDown, ChevronUp, GripVertical, Plus, X, Check, Wallet, Loader2 } from "lucide-react"
 import { capitalize } from "@/lib/utils"
+import { AccountBadge } from "@/components/account-badge"
 import { AccountCardDeck } from "@/components/account-card-deck"
 import { AccountCardPicker } from "@/components/account-card-picker"
 import { IconBrowser } from "@/components/icon-browser"
 import { PhosphorIcon } from "@/components/phosphor-icon"
 import { AppHeader } from "@/components/app-header"
 import { UserMenu } from "@/components/user-menu"
+import { setAccountOrder } from "@/lib/account-order"
 import { toast } from "sonner"
 import { uid } from "@/lib/uid"
 import * as store from "@/lib/data-store"
@@ -43,6 +46,14 @@ export default function AccountsPage() {
   const [editOriginalCardDesign, setEditOriginalCardDesign] = useState("")
   const [deleting, setDeleting] = useState<string | null>(null)
   const [iconBrowserFor, setIconBrowserFor] = useState<"add" | "edit" | null>(null)
+  const [reordering, setReordering] = useState(false)
+
+  useEffect(() => {
+    if (typeof window !== "undefined") {
+      const params = new URLSearchParams(window.location.search)
+      if (params.get("reorder") === "1") setReordering(true)
+    }
+  }, [])
 
   if (isPending) {
     return (
@@ -117,6 +128,31 @@ export default function AccountsPage() {
   }
 
   const deletingAccount = deleting ? accounts.find((a) => a.id === deleting) : undefined
+  const orderedIds = accounts.map((a) => a.id)
+
+  function handleReorder(nextIds: string[]) {
+    setAccountOrder(currentId, nextIds)
+  }
+
+  function moveAccount(from: number, to: number) {
+    if (to < 0 || to >= orderedIds.length) return
+    const next = [...orderedIds]
+    const [moved] = next.splice(from, 1)
+    next.splice(to, 0, moved)
+    setAccountOrder(currentId, next)
+  }
+
+  function toggleReorder() {
+    if (reordering) {
+      setReordering(false)
+      toast("Account order saved")
+    } else {
+      setShowAdd(false)
+      setEditing(null)
+      setDeleting(null)
+      setReordering(true)
+    }
+  }
 
   return (
     <div className="flex min-h-dvh flex-col pb-24">
@@ -140,15 +176,31 @@ export default function AccountsPage() {
             <CardTitle className="flex items-center gap-2 text-base">
               <Wallet className="h-4 w-4" aria-hidden="true" /> Accounts
             </CardTitle>
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              onClick={() => setShowAdd(!showAdd)}
-              className="text-muted-foreground"
-            >
-              <Plus className="h-3.5 w-3.5" /> Add
-            </Button>
+            <div className="flex items-center gap-1">
+              {accounts.length > 1 && (
+                <Button
+                  type="button"
+                  variant={reordering ? "default" : "ghost"}
+                  size="sm"
+                  onClick={toggleReorder}
+                  className={!reordering ? "text-muted-foreground" : undefined}
+                >
+                  <ArrowUpDown className="h-3.5 w-3.5" aria-hidden="true" />
+                  {reordering ? "Done" : "Reorder"}
+                </Button>
+              )}
+              {!reordering && (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => setShowAdd(!showAdd)}
+                  className="text-muted-foreground"
+                >
+                  <Plus className="h-3.5 w-3.5" /> Add
+                </Button>
+              )}
+            </div>
           </CardHeader>
           <CardContent>
             {showAdd && (
@@ -240,6 +292,62 @@ export default function AccountsPage() {
 
             {accounts.length === 0 ? (
               <p className="py-4 text-center text-sm text-muted-foreground">No accounts yet</p>
+            ) : reordering ? (
+              <div className="flex flex-col gap-3">
+                <p className="text-xs text-muted-foreground">
+                  Drag or use arrows to set order. The top 4 accounts appear on your Dashboard.
+                </p>
+                <Reorder.Group
+                  axis="y"
+                  values={orderedIds}
+                  onReorder={handleReorder}
+                  className="flex flex-col gap-2"
+                >
+                  {accounts.map((acc, idx) => (
+                    <Reorder.Item
+                      key={acc.id}
+                      value={acc.id}
+                      className="flex items-center gap-2 rounded-2xl glass-surface px-3 py-2.5 cursor-grab active:cursor-grabbing select-none"
+                    >
+                      <GripVertical className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+                      <AccountBadge account={acc} size="md" />
+                      {idx < 4 && (
+                        <span className="rounded-full bg-accent-color/15 px-2 py-0.5 text-[10px] font-medium text-accent-color">
+                          Dashboard
+                        </span>
+                      )}
+                      <div className="ml-auto flex items-center gap-1">
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon-xs"
+                          disabled={idx === 0}
+                          onClick={(e) => {
+                            e.stopPropagation()
+                            moveAccount(idx, idx - 1)
+                          }}
+                          aria-label={`Move ${acc.name} up`}
+                        >
+                          <ChevronUp className="h-3.5 w-3.5" aria-hidden="true" />
+                        </Button>
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon-xs"
+                          disabled={idx === accounts.length - 1}
+                          onClick={(e) => {
+                            e.stopPropagation()
+                            moveAccount(idx, idx + 1)
+                          }}
+                          aria-label={`Move ${acc.name} down`}
+                        >
+                          <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />
+                        </Button>
+                      </div>
+                    </Reorder.Item>
+                  ))}
+                </Reorder.Group>
+              </div>
             ) : (
               <AccountCardDeck
                 accounts={accounts}

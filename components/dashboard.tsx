@@ -23,7 +23,7 @@ import { useCurrency } from "@/hooks/use-currency"
 import { formatCurrency } from "@/lib/currency"
 import { haptics } from "@/lib/haptics"
 import { Skeleton } from "@/components/ui/skeleton"
-import { Wallet, CreditCard, StickyNote, Plus, ArrowUpRight, Layers } from "lucide-react"
+import { Wallet, CreditCard, StickyNote, Plus, ArrowUpRight, Layers, ArrowUpDown } from "lucide-react"
 import { toast } from "sonner"
 import { uid } from "@/lib/uid"
 import * as store from "@/lib/data-store"
@@ -329,13 +329,24 @@ export function Dashboard() {
                 setSelectedAccount(acc)
               }}
             />
-            <Link
-              href="/settings/space/accounts"
-              onClick={() => setWalletOpen(false)}
-              className="inline-flex h-11 w-full items-center justify-center gap-1.5 rounded-xl glass-surface text-sm font-medium text-foreground transition-colors hover:bg-foreground/[0.06]"
-            >
-              Manage Accounts <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
-            </Link>
+            <div className="flex gap-2">
+              {accounts.length > 1 && (
+                <Link
+                  href="/settings/space/accounts?reorder=1"
+                  onClick={() => setWalletOpen(false)}
+                  className="inline-flex h-11 flex-1 items-center justify-center gap-1.5 rounded-xl glass-surface text-sm font-medium text-foreground transition-colors hover:bg-foreground/[0.06]"
+                >
+                  <ArrowUpDown className="h-4 w-4" aria-hidden="true" /> Reorder
+                </Link>
+              )}
+              <Link
+                href="/settings/space/accounts"
+                onClick={() => setWalletOpen(false)}
+                className="inline-flex h-11 flex-1 items-center justify-center gap-1.5 rounded-xl glass-surface text-sm font-medium text-foreground transition-colors hover:bg-foreground/[0.06]"
+              >
+                Manage Accounts <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
+              </Link>
+            </div>
           </div>
         </DrawerContent>
       </Drawer>
