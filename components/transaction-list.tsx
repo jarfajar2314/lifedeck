@@ -239,8 +239,10 @@ export function TransactionList({ spaceId, limit, accounts, categories, accountF
                 return (
                   <motion.li
                     key={row.id}
+                    layout
                     initial={{ opacity: 0 }}
                     animate={{ opacity: 1 }}
+                    exit={{ opacity: 0, transition: { duration: 0.1 } }}
                     className="px-2 pt-3 pb-1 text-xs font-semibold text-muted-foreground first:pt-1"
                   >
                     {row.label}
