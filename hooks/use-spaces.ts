@@ -7,6 +7,8 @@ import * as store from "@/lib/data-store"
 
 export type SpaceWithRole = Space & { role: "owner" | "member" }
 
+let creatingPersonalForUser: string | null = null
+
 function useTable<T>(table: string) {
   const subscribeFn = useCallback((cb: () => void) => store.subscribe(table, undefined, cb), [table])
   return useSyncExternalStore(
@@ -22,7 +24,7 @@ export function useSpaces(userId?: string) {
     store.ensureLoaded<SpaceMember>("spaceMembers", undefined)
   }, [])
 
-  const { items: allSpaces, loading: spacesLoading } = useTable<Space>("spaces")
+  const { items: allSpaces, loading: spacesLoading, error: spacesError } = useTable<Space>("spaces")
   const { items: members } = useTable<SpaceMember>("spaceMembers")
 
   const spaces: SpaceWithRole[] = useMemo(
@@ -37,7 +39,7 @@ export function useSpaces(userId?: string) {
   const [initializing, setInitializing] = useState(true)
 
   useEffect(() => {
-    if (!userId || spacesLoading) return
+    if (!userId || spacesLoading || spacesError) return
 
     const initCurrent = async () => {
       const saved = localStorage.getItem("lifedeck-current-space")
@@ -55,23 +57,43 @@ export function useSpaces(userId?: string) {
         return
       }
 
-      const psId = uid()
-      const inviteCode = Math.random().toString(36).substring(2, 8).toUpperCase()
+      if (creatingPersonalForUser === userId) return
+      creatingPersonalForUser = userId
       try {
+        const existing = await store.list<Space>("spaces")
+        if (existing.length > 0) {
+          store.invalidate(["spaces", "spaceMembers"])
+          setCurrentIdState(existing[0].id)
+          localStorage.setItem("lifedeck-current-space", existing[0].id)
+          return
+        }
+
+        const psId = uid()
+        const inviteCode = Math.random().toString(36).substring(2, 8).toUpperCase()
         await store.persist("spaces", "add", { id: psId, name: "Personal", inviteCode, createdAt: new Date().toISOString() })
-        await store.persist("spaceMembers", "add", { id: uid(), spaceId: psId, userId, role: "owner", joinedAt: new Date().toISOString() })
-      } catch {}
-      store.invalidate(["spaces", "spaceMembers"])
-      const allSpaces = await store.list<Space>("spaces")
-      if (allSpaces[0]) {
-        setCurrentIdState(allSpaces[0].id)
-        localStorage.setItem("lifedeck-current-space", allSpaces[0].id)
+        store.invalidate(["spaces", "spaceMembers"])
+        const created = await store.list<Space>("spaces")
+        if (created[0]) {
+          setCurrentIdState(created[0].id)
+          localStorage.setItem("lifedeck-current-space", created[0].id)
+        }
+      } catch {
+        store.invalidate(["spaces", "spaceMembers"])
+        try {
+          const existing = await store.list<Space>("spaces")
+          if (existing[0]) {
+            setCurrentIdState(existing[0].id)
+            localStorage.setItem("lifedeck-current-space", existing[0].id)
+          }
+        } catch {}
+      } finally {
+        creatingPersonalForUser = null
+        setInitializing(false)
       }
-      setInitializing(false)
     }
 
     initCurrent()
-  }, [userId, spaces, spacesLoading])
+  }, [userId, spaces, spacesLoading, spacesError])
 
   const setCurrentId = useCallback((id: string) => {
     setCurrentIdState(id)

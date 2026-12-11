@@ -3,7 +3,7 @@
 import Image from "next/image"
 import { useAuth } from "@/components/auth-provider"
 import { Dashboard } from "@/components/dashboard"
-import { Button } from "@/components/ui/button"
+import { buttonVariants } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Loader2 } from "lucide-react"
 import Link from "next/link"
@@ -30,8 +30,8 @@ export default function Home() {
             <CardDescription>Personal & Household Command Center</CardDescription>
           </CardHeader>
           <CardContent className="flex flex-col gap-3">
-            <Link href="/sign-in" className="inline-flex w-full items-center justify-center rounded-lg bg-primary text-primary-foreground text-sm font-medium h-9 px-4 hover:bg-primary/80">Sign In</Link>
-            <Link href="/sign-up" className="inline-flex w-full items-center justify-center rounded-lg border border-border bg-background text-sm font-medium h-9 px-4 hover:bg-muted">Create Account</Link>
+            <Link href="/sign-in" className={buttonVariants({ size: "lg", className: "w-full" })}>Sign In</Link>
+            <Link href="/sign-up" className={buttonVariants({ variant: "outline", size: "lg", className: "w-full" })}>Create Account</Link>
           </CardContent>
         </Card>
       </div>

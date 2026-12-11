@@ -10,7 +10,9 @@ import { type Transaction, type Account, type Category } from "@/lib/db"
 import { CheckIcon, PencilIcon, Trash2Icon, XIcon } from "lucide-react"
 import { CategoryBadge } from "@/components/category-badge"
 import { AccountBadge } from "@/components/account-badge"
-import * as Phosphor from "@phosphor-icons/react"
+import { PhosphorIcon, hasPhosphorIcon } from "@/components/phosphor-icon"
+import { useCurrency } from "@/hooks/use-currency"
+import { formatCurrency, getCurrencySymbol } from "@/lib/currency"
 import { cn } from "@/lib/utils"
 import { isInflow } from "@/lib/transaction-math"
 
@@ -25,6 +27,7 @@ type TransactionDetailProps = {
 }
 
 export function TransactionDetail({ transaction, open, onOpenChange, onUpdate, onDelete, categories, accounts }: TransactionDetailProps) {
+  const currency = useCurrency()
   const [editing, setEditing] = useState(false)
   const [confirmDelete, setConfirmDelete] = useState(false)
   const [saving, setSaving] = useState(false)
@@ -86,20 +89,13 @@ export function TransactionDetail({ transaction, open, onOpenChange, onUpdate, o
       : inflow ? "bg-success/10 text-success"
       : "bg-destructive/10 text-destructive"
   ) : ""
-  const indicatorIcon = (() => {
-    if (cat) {
-      const iconName = cat.icon || ""
-      if (iconName) {
-        const Icon = (Phosphor as any)[iconName.charAt(0).toUpperCase() + iconName.slice(1).replace(/-([a-z])/g, (_, c) => c.toUpperCase())]
-        if (Icon) return <Icon weight="duotone" className="h-5 w-5" />
-      }
-    }
-    return tx?.type === "transfer" ? "↔" : inflow ? "↑" : "↓"
-  })()
+  const indicatorIcon = cat?.icon && hasPhosphorIcon(cat.icon)
+    ? <PhosphorIcon name={cat.icon} className="h-5 w-5" />
+    : (tx?.type === "transfer" ? "↔" : inflow ? "↑" : "↓")
 
   const loggedDate = new Date(tx?.loggedAt ?? 0)
-  const formattedDate = loggedDate.toLocaleDateString("id-ID", { weekday: "long", year: "numeric", month: "long", day: "numeric" })
-  const formattedTime = loggedDate.toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" })
+  const formattedDate = loggedDate.toLocaleDateString("en-US", { weekday: "short", year: "numeric", month: "short", day: "numeric" })
+  const formattedTime = loggedDate.toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit" })
 
   return (
     <Sheet open={open} onOpenChange={(v) => { onOpenChange(v); if (!v) { setEditing(false); setConfirmDelete(false) } }}>
@@ -127,7 +123,7 @@ export function TransactionDetail({ transaction, open, onOpenChange, onUpdate, o
               </Select>
             </div>
             <div className="flex flex-col gap-1.5">
-              <label className="text-xs text-muted-foreground">Amount (Rp)</label>
+              <label className="text-xs text-muted-foreground">Amount ({getCurrencySymbol(currency).trim()})</label>
               <Input
                 type="number"
                 min="0"
@@ -193,7 +189,7 @@ export function TransactionDetail({ transaction, open, onOpenChange, onUpdate, o
         ) : confirmDelete ? (
           <div className="flex flex-col gap-4 p-4 pt-0">
             <p className="text-sm">
-              Delete this <strong>{typeLabel.toLowerCase()}</strong> of <strong>Rp{tx.amount.toLocaleString("id-ID")}</strong>?
+              Delete this <strong>{typeLabel.toLowerCase()}</strong> of <strong>{formatCurrency(tx.amount, currency)}</strong>?
             </p>
             <div className="flex gap-2">
               <Button variant="outline" className="flex-1" onClick={() => setConfirmDelete(false)} disabled={deleting}>
@@ -215,7 +211,7 @@ export function TransactionDetail({ transaction, open, onOpenChange, onUpdate, o
                 {indicatorIcon}
               </div>
               <span className={cn("text-2xl font-bold tabular-nums", inflow ? "text-success" : "text-destructive")}>
-                {inflow ? "+" : "-"}Rp{tx.amount.toLocaleString("id-ID")}
+                {formatCurrency(inflow ? tx.amount : -tx.amount, currency, { signed: inflow })}
               </span>
             </div>
             {tx.note && (

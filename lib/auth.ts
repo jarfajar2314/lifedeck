@@ -48,15 +48,25 @@ async function initAuth() {
                 [user.id, displayName]
               )
 
-              await pool.query(
-                `INSERT INTO public.spaces (id, name, invite_code, created_at) VALUES ($1, 'Personal', $2, NOW()) ON CONFLICT DO NOTHING`,
-                [spaceId, inviteCode]
+              const existingPersonal = await pool.query(
+                `SELECT s.id FROM public.spaces s
+                 INNER JOIN public.space_members m ON m.space_id = s.id
+                 WHERE m.user_id = $1 AND LOWER(TRIM(s.name)) = 'personal'
+                 LIMIT 1`,
+                [user.id]
               )
 
-              await pool.query(
-                `INSERT INTO public.space_members (id, space_id, user_id, role, joined_at, created_at) VALUES ($1, $2, $3, 'owner', NOW(), NOW()) ON CONFLICT DO NOTHING`,
-                [crypto.randomUUID(), spaceId, user.id]
-              )
+              if (existingPersonal.rows.length === 0) {
+                await pool.query(
+                  `INSERT INTO public.spaces (id, name, invite_code, created_at) VALUES ($1, 'Personal', $2, NOW()) ON CONFLICT DO NOTHING`,
+                  [spaceId, inviteCode]
+                )
+
+                await pool.query(
+                  `INSERT INTO public.space_members (id, space_id, user_id, role, joined_at, created_at) VALUES ($1, $2, $3, 'owner', NOW(), NOW()) ON CONFLICT DO NOTHING`,
+                  [crypto.randomUUID(), spaceId, user.id]
+                )
+              }
             } catch (err) {
               console.error("[auth] failed to create personal space:", err)
             }

@@ -9,13 +9,15 @@ import {
 } from "recharts"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { PieChart as PieChartIcon } from "lucide-react"
+import { useCurrency } from "@/hooks/use-currency"
+import { formatCurrency } from "@/lib/currency"
 import type { CategoryData } from "@/lib/report-utils"
 
 interface CategoryBreakdownProps {
   data: CategoryData[]
 }
 
-function CustomTooltip({ active, payload }: any) {
+function CustomTooltip({ active, payload, currency }: any) {
   if (!active || !payload || !payload.length) return null
   const item: CategoryData = payload[0].payload
 
@@ -31,7 +33,7 @@ function CustomTooltip({ active, payload }: any) {
       <div className="flex justify-between gap-4 tabular-nums text-muted-foreground">
         <span>Amount:</span>
         <span className="font-medium text-popover-foreground">
-          Rp{item.amount.toLocaleString("id-ID")}
+          {formatCurrency(item.amount, currency)}
         </span>
       </div>
       <div className="flex justify-between gap-4 tabular-nums text-muted-foreground">
@@ -45,6 +47,7 @@ function CustomTooltip({ active, payload }: any) {
 }
 
 export function CategoryBreakdown({ data }: CategoryBreakdownProps) {
+  const currency = useCurrency()
   const hasData = data.length > 0 && data.some((d) => d.amount > 0)
 
   return (
@@ -79,7 +82,7 @@ export function CategoryBreakdown({ data }: CategoryBreakdownProps) {
                       <Cell key={`cell-${idx}`} fill={entry.color} stroke="transparent" />
                     ))}
                   </Pie>
-                  <Tooltip content={<CustomTooltip />} />
+                  <Tooltip content={<CustomTooltip currency={currency} />} />
                 </PieChart>
               </ResponsiveContainer>
             </div>
@@ -100,7 +103,7 @@ export function CategoryBreakdown({ data }: CategoryBreakdownProps) {
                   <div className="flex items-center gap-3 tabular-nums shrink-0">
                     <span className="text-muted-foreground">{cat.pct.toFixed(1)}%</span>
                     <span className="font-semibold">
-                      Rp{cat.amount.toLocaleString("id-ID")}
+                      {formatCurrency(cat.amount, currency)}
                     </span>
                   </div>
                 </div>

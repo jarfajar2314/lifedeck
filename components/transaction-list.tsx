@@ -8,10 +8,12 @@ import { TransactionDetail } from "@/components/transaction-detail"
 import { Skeleton } from "@/components/ui/skeleton"
 import { WalletMinimal, Trash2Icon } from "lucide-react"
 import { Button } from "@/components/ui/button"
-import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from "@/components/ui/sheet"
+import { Drawer, DrawerContent, DrawerHeader, DrawerTitle, DrawerDescription } from "@/components/ui/drawer"
 import { CategoryBadge } from "@/components/category-badge"
 import { AccountBadge } from "@/components/account-badge"
-import * as Phosphor from "@phosphor-icons/react"
+import { PhosphorIcon, hasPhosphorIcon } from "@/components/phosphor-icon"
+import { useCurrency } from "@/hooks/use-currency"
+import { formatCurrency } from "@/lib/currency"
 import { type Transaction, type Account, type Category } from "@/lib/db"
 import { isInflow } from "@/lib/transaction-math"
 import { type DateRange, dayBucketLabel, formatRangeLabel } from "@/lib/date-filter"
@@ -51,6 +53,7 @@ type TransactionListProps = {
 }
 
 export function TransactionList({ spaceId, limit, accounts, categories, accountFilter, categoryFilter, dateRange, groupByDate }: TransactionListProps) {
+  const currency = useCurrency()
   const { items, loading, update, remove } = useTransactions(spaceId)
   const [selected, setSelected] = useState<Transaction | null>(null)
   const [selectedTransfer, setSelectedTransfer] = useState<MergedTransfer | null>(null)
@@ -69,6 +72,8 @@ export function TransactionList({ spaceId, limit, accounts, categories, accountF
 
   const accountMap = new Map(accounts.map((a) => [a.id, a]))
   const categoryMap = new Map(categories.map((c) => [c.id, c]))
+
+  const hasFilters = Boolean(accountFilter || categoryFilter || dateRange !== undefined)
 
   const { displayed, totalExpenses, totalIncome } = useMemo(() => {
     let filtered = items
@@ -123,11 +128,21 @@ export function TransactionList({ spaceId, limit, accounts, categories, accountF
       merged.push(tx)
     }
 
-    const expenses = filtered
+    const now = new Date()
+    const currentYear = now.getFullYear()
+    const currentMonth = now.getMonth()
+    const summarySource = hasFilters
+      ? filtered
+      : filtered.filter((t) => {
+          const d = new Date(t.loggedAt)
+          return d.getFullYear() === currentYear && d.getMonth() === currentMonth
+        })
+
+    const expenses = summarySource
       .filter((t) => t.type === "expense" || (accountFilter && t.type === "transfer" && !isInflow(t.type, t.transferDirection)))
       .reduce((sum, t) => sum + t.amount, 0)
 
-    const income = filtered
+    const income = summarySource
       .filter((t) => t.type === "income" || (accountFilter && t.type === "transfer" && isInflow(t.type, t.transferDirection)))
       .reduce((sum, t) => sum + t.amount, 0)
 
@@ -153,7 +168,7 @@ export function TransactionList({ spaceId, limit, accounts, categories, accountF
       totalExpenses: expenses,
       totalIncome: income,
     }
-  }, [items, accountMap, limit, accountFilter, categoryFilter, dateRange, groupByDate])
+  }, [items, accountMap, limit, accountFilter, categoryFilter, dateRange, groupByDate, hasFilters])
 
   if (loading) {
     return (
@@ -171,8 +186,6 @@ export function TransactionList({ spaceId, limit, accounts, categories, accountF
       </div>
     )
   }
-
-  const hasFilters = Boolean(accountFilter || categoryFilter || dateRange !== undefined)
 
   if (displayed.length === 0) {
     const filterParts = [
@@ -193,28 +206,28 @@ export function TransactionList({ spaceId, limit, accounts, categories, accountF
       <div className="flex flex-col gap-1" role="region" aria-label="Transactions">
         <div className="flex items-center justify-between px-1 pb-2">
           <span className="text-xs text-muted-foreground">
-            {hasFilters ? "Total (Filtered)" : "Recent"}
+            {hasFilters ? "Total (Filtered)" : "This Month"}
           </span>
           <div className="flex items-center gap-2 text-sm font-semibold tabular-nums">
             {hasFilters ? (
               <>
                 {totalIncome > 0 && (
-                  <span className="text-success" aria-label={`Total income: Rp${totalIncome.toLocaleString("id-ID")}`}>
-                    +Rp{totalIncome.toLocaleString("id-ID")}
+                  <span className="text-success" aria-label={`Total income: ${formatCurrency(totalIncome, currency)}`}>
+                    {formatCurrency(totalIncome, currency, { signed: true })}
                   </span>
                 )}
                 {totalExpenses > 0 && (
-                  <span className="text-destructive" aria-label={`Total expenses: Rp${totalExpenses.toLocaleString("id-ID")}`}>
-                    -Rp{totalExpenses.toLocaleString("id-ID")}
+                  <span className="text-destructive" aria-label={`Total expenses: ${formatCurrency(totalExpenses, currency)}`}>
+                    {formatCurrency(-totalExpenses, currency)}
                   </span>
                 )}
                 {totalIncome === 0 && totalExpenses === 0 && (
-                  <span className="text-muted-foreground">Rp0</span>
+                  <span className="text-muted-foreground">{formatCurrency(0, currency)}</span>
                 )}
               </>
             ) : (
-              <span className="text-destructive" aria-label={`Total expenses: Rp${totalExpenses.toLocaleString("id-ID")}`}>
-                -Rp{totalExpenses.toLocaleString("id-ID")}
+              <span className="text-destructive" aria-label={`Total expenses: ${formatCurrency(totalExpenses, currency)}`}>
+                {formatCurrency(-totalExpenses, currency)}
               </span>
             )}
           </div>
@@ -226,8 +239,10 @@ export function TransactionList({ spaceId, limit, accounts, categories, accountF
                 return (
                   <motion.li
                     key={row.id}
+                    layout
                     initial={{ opacity: 0 }}
                     animate={{ opacity: 1 }}
+                    exit={{ opacity: 0, transition: { duration: 0.1 } }}
                     className="px-2 pt-3 pb-1 text-xs font-semibold text-muted-foreground first:pt-1"
                   >
                     {row.label}
@@ -246,7 +261,7 @@ export function TransactionList({ spaceId, limit, accounts, categories, accountF
                   >
                     <button
                       onClick={() => setSelectedTransfer(row)}
-                      className="flex w-full items-center justify-between rounded-xl px-3 py-2.5 transition-colors hover:bg-secondary/50 active:scale-[0.98]"
+                      className="flex w-full items-center justify-between rounded-xl px-3 py-2.5 transition-[transform,background-color] duration-200 ease-[cubic-bezier(0.34,1.56,0.64,1)] hover:bg-secondary/50 active:scale-[0.97]"
                     >
                       <div className="flex items-center gap-3">
                         <div className="flex h-8 w-8 items-center justify-center rounded-full bg-muted text-xs font-bold text-muted-foreground" aria-hidden="true">
@@ -263,7 +278,7 @@ export function TransactionList({ spaceId, limit, accounts, categories, accountF
                         </div>
                       </div>
                       <span className="text-sm tabular-nums text-muted-foreground">
-                        Rp{row.amount.toLocaleString("id-ID")}
+                        {formatCurrency(row.amount, currency)}
                       </span>
                     </button>
                   </motion.li>
@@ -285,7 +300,7 @@ export function TransactionList({ spaceId, limit, accounts, categories, accountF
                 >
                   <button
                     onClick={() => setSelected(tx)}
-                    className="flex w-full items-center justify-between rounded-xl px-3 py-2.5 transition-colors hover:bg-secondary/50 active:scale-[0.98]"
+                    className="flex w-full items-center justify-between rounded-xl px-3 py-2.5 transition-[transform,background-color] duration-200 ease-[cubic-bezier(0.34,1.56,0.64,1)] hover:bg-secondary/50 active:scale-[0.97]"
                   >
                     <div className="flex items-center gap-3">
                       <div
@@ -300,16 +315,11 @@ export function TransactionList({ spaceId, limit, accounts, categories, accountF
                         style={catColor ? { backgroundColor: `${catColor}20`, color: catColor } : undefined}
                         aria-hidden="true"
                       >
-                        {(() => {
-                          if (cat) {
-                            const iconName = cat.icon || ""
-                            if (iconName) {
-                              const Icon = (Phosphor as any)[iconName.charAt(0).toUpperCase() + iconName.slice(1).replace(/-([a-z])/g, (_, c) => c.toUpperCase())]
-                              if (Icon) return <Icon weight="duotone" className="h-4 w-4" />
-                            }
-                          }
-                          return tx.type === "transfer" ? "↔" : inflow ? "↑" : "↓"
-                        })()}
+                        {cat?.icon && hasPhosphorIcon(cat.icon) ? (
+                          <PhosphorIcon name={cat.icon} className="h-4 w-4" />
+                        ) : (
+                          tx.type === "transfer" ? "↔" : inflow ? "↑" : "↓"
+                        )}
                       </div>
                       <div className="text-left">
                         <p className="text-sm font-medium">{tx.note || "Untitled"}</p>
@@ -325,10 +335,10 @@ export function TransactionList({ spaceId, limit, accounts, categories, accountF
                       </div>
                     </div>
                     <span className={cn(
-                      "text-sm font-semibold tabular-nums",
+                      "shrink-0 whitespace-nowrap text-sm font-semibold tabular-nums",
                       inflow ? "text-success" : "text-destructive"
                     )}>
-                      {inflow ? "+" : "-"}Rp{tx.amount.toLocaleString("id-ID")}
+                      {formatCurrency(inflow ? tx.amount : -tx.amount, currency, { signed: inflow })}
                     </span>
                   </button>
                 </motion.li>
@@ -348,31 +358,31 @@ export function TransactionList({ spaceId, limit, accounts, categories, accountF
         accounts={accounts}
       />
 
-      <Sheet open={selectedTransfer !== null} onOpenChange={(v) => { if (!v) { setSelectedTransfer(null); setConfirmDeleteTransfer(false) } }}>
-        <SheetContent side="bottom" aria-label="Transfer detail">
-          <SheetHeader>
-            <SheetTitle>Transfer</SheetTitle>
-            <SheetDescription>Transfer between accounts.</SheetDescription>
-          </SheetHeader>
+      <Drawer open={selectedTransfer !== null} onOpenChange={(v) => { if (!v) { setSelectedTransfer(null); setConfirmDeleteTransfer(false) } }}>
+        <DrawerContent aria-label="Transfer detail">
+          <DrawerHeader>
+            <DrawerTitle>Transfer</DrawerTitle>
+            <DrawerDescription>Transfer between accounts.</DrawerDescription>
+          </DrawerHeader>
           {selectedTransfer && (
             confirmDeleteTransfer ? (
-              <div className="flex flex-col gap-4 p-4 pt-0">
+              <div className="flex flex-col gap-4 px-4 pb-6 pt-2">
                 <p className="text-sm">
-                  Delete this transfer of <strong>Rp{selectedTransfer.amount.toLocaleString("id-ID")}</strong> between <strong>{selectedTransfer.fromName}</strong> and <strong>{selectedTransfer.toName}</strong>?
+                  Delete this transfer of <strong>{formatCurrency(selectedTransfer.amount, currency)}</strong> between <strong>{selectedTransfer.fromName}</strong> and <strong>{selectedTransfer.toName}</strong>?
                 </p>
                 <div className="flex gap-2">
-                  <Button variant="outline" className="flex-1" onClick={() => setConfirmDeleteTransfer(false)} disabled={deletingTransfer}>
+                  <Button variant="outline" className="flex-1 min-h-11" onClick={() => setConfirmDeleteTransfer(false)} disabled={deletingTransfer}>
                     Cancel
                   </Button>
-                  <Button variant="destructive" className="flex-1" onClick={handleDeleteTransfer} disabled={deletingTransfer}>
+                  <Button variant="destructive" className="flex-1 min-h-11" onClick={handleDeleteTransfer} disabled={deletingTransfer}>
                     <Trash2Icon /> {deletingTransfer ? "Deleting..." : "Delete"}
                   </Button>
                 </div>
               </div>
             ) : (
-              <div className="flex flex-col items-center gap-3 py-4">
+              <div className="flex flex-col items-center gap-3 px-4 pb-6 pt-4">
                 <div className="flex h-12 w-12 items-center justify-center rounded-full bg-muted text-lg font-bold text-muted-foreground">↔</div>
-                <span className="text-2xl font-bold tabular-nums">Rp{selectedTransfer.amount.toLocaleString("id-ID")}</span>
+                <span className="text-2xl font-bold tabular-nums">{formatCurrency(selectedTransfer.amount, currency)}</span>
                 <div className="text-center text-sm font-medium">{selectedTransfer.note}</div>
                 <div className="flex items-center justify-center gap-2 text-sm text-muted-foreground">
                   <span>@{selectedTransfer.fromName}</span>
@@ -384,14 +394,14 @@ export function TransactionList({ spaceId, limit, accounts, categories, accountF
                     {new Date(selectedTransfer.loggedAt).toLocaleDateString("id-ID", { weekday: "long", year: "numeric", month: "long", day: "numeric" })}
                   </time>
                 </div>
-                <Button variant="destructive" size="sm" className="mt-2 w-full" onClick={() => setConfirmDeleteTransfer(true)}>
+                <Button variant="destructive" size="sm" className="mt-2 w-full min-h-11" onClick={() => setConfirmDeleteTransfer(true)}>
                   <Trash2Icon /> Delete Transfer
                 </Button>
               </div>
             )
           )}
-        </SheetContent>
-      </Sheet>
+        </DrawerContent>
+      </Drawer>
     </>
   )
 }

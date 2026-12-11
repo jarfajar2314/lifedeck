@@ -1,10 +1,16 @@
 "use client"
 
-import { useCallback, useEffect, useSyncExternalStore } from "react"
+import { useCallback, useEffect, useMemo, useSyncExternalStore } from "react"
 import { toast } from "sonner"
 import type { Transaction, Task, Note, Category, CategoryKeyword, Account, Profile, SpaceMember } from "@/lib/db"
 import { uid } from "@/lib/uid"
 import * as store from "@/lib/data-store"
+import {
+  getAccountOrder,
+  getServerAccountOrder,
+  sortAccountsByOrder,
+  subscribeAccountOrder,
+} from "@/lib/account-order"
 
 function useTable<T>(table: string, spaceId?: string) {
   useEffect(() => {
@@ -207,7 +213,17 @@ export function useCategoryKeywords(spaceId: string) {
 
 export function useAccounts(spaceId: string) {
   const { items, loading } = useTable<Account>("accounts", spaceId)
-  return { items, loading }
+  const subscribeOrder = useCallback(
+    (cb: () => void) => subscribeAccountOrder(spaceId, cb),
+    [spaceId]
+  )
+  const order = useSyncExternalStore(
+    subscribeOrder,
+    () => getAccountOrder(spaceId),
+    getServerAccountOrder
+  )
+  const sorted = useMemo(() => sortAccountsByOrder(items, order), [items, order])
+  return { items: sorted, loading }
 }
 
 export function useProfile(userId?: string) {

@@ -1,25 +1,23 @@
 "use client"
 
-import { useState, useCallback } from "react"
+import { useState, useCallback, useEffect, useMemo } from "react"
+import { motion } from "framer-motion"
+import { Delete } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { haptics } from "@/lib/haptics"
+import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { matchCategory } from "@/lib/categories"
-import { CategoryBadge } from "@/components/category-badge"
+import { PhosphorIcon } from "@/components/phosphor-icon"
+import { AccountIcon } from "@/components/account-badge"
+import { useCurrency } from "@/hooks/use-currency"
+import {
+  formatCurrency,
+  formatKeypadDisplay,
+  getCurrencySymbol,
+  isZeroDecimalCurrency,
+} from "@/lib/currency"
 import type { Account, Category } from "@/lib/db"
-
-const KEYS = [
-  ["1", "2", "3"],
-  ["4", "5", "6"],
-  ["7", "8", "9"],
-  [".", "0", "⌫"],
-]
-
-function formatBalance(balance: number): string {
-  const abs = Math.abs(balance)
-  const formatted = "Rp" + abs.toLocaleString("id-ID")
-  return balance < 0 ? `-${formatted}` : formatted
-}
 
 type ExpenseKeypadProps = {
   onAmount: (amount: number, accountId?: string, categoryId?: string, note?: string, txType?: "expense" | "income") => void
@@ -30,13 +28,33 @@ type ExpenseKeypadProps = {
 }
 
 export function ExpenseKeypad({ onAmount, onClose, accounts, categories, keywordMap }: ExpenseKeypadProps) {
+  const currency = useCurrency()
+  const currencySymbol = getCurrencySymbol(currency)
+  const zeroDecimal = isZeroDecimalCurrency(currency)
+
   const [display, setDisplay] = useState("")
   const [note, setNote] = useState("")
   const [txType, setTxType] = useState<"expense" | "income">("expense")
   const [selectedAccountId, setSelectedAccountId] = useState<string | undefined>(
-    accounts.find((a) => a.isDefault)?.id
+    () => accounts.find((a) => a.isDefault)?.id ?? accounts[0]?.id
   )
   const [selectedCategoryId, setSelectedCategoryId] = useState<string | undefined>()
+
+  useEffect(() => {
+    if (!selectedAccountId && accounts.length > 0) {
+      setSelectedAccountId(accounts.find((a) => a.isDefault)?.id ?? accounts[0]?.id)
+    }
+  }, [accounts, selectedAccountId])
+
+  const keys = useMemo(
+    () => [
+      ["1", "2", "3"],
+      ["4", "5", "6"],
+      ["7", "8", "9"],
+      [zeroDecimal ? "000" : ".", "0", "⌫"],
+    ],
+    [zeroDecimal]
+  )
 
   const handleNoteChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
     const next = e.target.value
@@ -49,156 +67,239 @@ export function ExpenseKeypad({ onAmount, onClose, accounts, categories, keyword
 
   const handleKey = useCallback((key: string) => {
     haptics.tap()
-    if (key === "⌫") {
-      setDisplay((prev) => prev.slice(0, -1))
-      return
-    }
-    if (key === "." && display.includes(".")) return
-    if (display.length >= 12) return
-    setDisplay((prev) => prev + key)
-  }, [display])
+    setDisplay((prev) => {
+      if (key === "⌫") {
+        return prev.slice(0, -1)
+      }
+      if (key === "000") {
+        if (!prev || prev === "0") return prev
+        if (prev.length + 3 > 12) return prev
+        return prev + "000"
+      }
+      if (key === ".") {
+        if (prev.includes(".")) return prev
+        return prev === "" ? "0." : prev + "."
+      }
+      if (prev === "0") {
+        return key === "0" ? prev : key
+      }
+      if (prev.includes(".")) {
+        const [, dec = ""] = prev.split(".")
+        if (dec.length >= 2) return prev
+      }
+      if (prev.length >= 12) return prev
+      return prev + key
+    })
+  }, [])
+
+  const numericAmount = parseFloat(display)
+  const canSubmit = !isNaN(numericAmount) && numericAmount > 0
 
   const handleSubmit = useCallback(() => {
     const num = parseFloat(display)
     if (!isNaN(num) && num > 0) {
       haptics.success()
-      onAmount(num, selectedAccountId, selectedCategoryId, note || undefined, txType)
+      onAmount(num, selectedAccountId, selectedCategoryId, note.trim() || undefined, txType)
       setDisplay("")
       setNote("")
     }
-  }, [display, onAmount, selectedAccountId, selectedCategoryId, txType])
+  }, [display, note, onAmount, selectedAccountId, selectedCategoryId, txType])
 
   return (
-    <div className="flex flex-col items-center gap-4 p-4" role="group" aria-label="Numeric keypad">
-      <div className="flex h-16 w-full items-center justify-center" aria-live="polite" aria-atomic="true">
-        <span className="text-4xl font-semibold tabular-nums">
-          {display ? (
-            <>
-              <span className="text-lg align-top">Rp</span>
-              {parseFloat(display).toLocaleString("id-ID")}
-            </>
-          ) : (
-            <span className="text-muted-foreground text-lg">Amount</span>
+    <div
+      className="mx-auto flex w-full max-w-sm flex-col gap-3.5 px-4 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-2"
+      role="group"
+      aria-label="Numeric keypad"
+    >
+      {/* 1. Transaction Type Spring Toggle */}
+      <div
+        role="radiogroup"
+        aria-label="Transaction type"
+        className="grid w-full grid-cols-2 rounded-full glass-surface p-1"
+      >
+        {(["expense", "income"] as const).map((typeOpt) => {
+          const active = txType === typeOpt
+          return (
+            <button
+              key={typeOpt}
+              type="button"
+              role="radio"
+              aria-checked={active}
+              onClick={() => setTxType(typeOpt)}
+              className={cn(
+                "relative min-h-11 rounded-full py-1.5 text-xs font-medium transition-colors",
+                active
+                  ? typeOpt === "expense"
+                    ? "text-destructive-foreground"
+                    : "text-success-foreground"
+                  : "text-muted-foreground hover:text-foreground"
+              )}
+            >
+              {active && (
+                <motion.span
+                  layoutId="keypad-txtype-lens"
+                  transition={{ type: "spring", stiffness: 420, damping: 32 }}
+                  className={cn(
+                    "absolute inset-0 rounded-full shadow-sm",
+                    typeOpt === "expense" ? "bg-destructive" : "bg-success"
+                  )}
+                  aria-hidden="true"
+                />
+              )}
+              <span className="relative z-10">{typeOpt === "expense" ? "Expense" : "Income"}</span>
+            </button>
+          )
+        })}
+      </div>
+
+      {/* 2. Hero Amount Readout */}
+      <div className="flex h-16 w-full items-baseline justify-center gap-1" aria-live="polite" aria-atomic="true">
+        <span className="text-xl font-medium text-muted-foreground">
+          {currencySymbol}
+        </span>
+        <span
+          className={cn(
+            "text-4xl font-bold tracking-tight tabular-nums transition-colors",
+            canSubmit ? "text-foreground" : "text-muted-foreground/40"
           )}
+        >
+          {formatKeypadDisplay(display, currency)}
         </span>
       </div>
 
+      {/* 3. Note Input */}
       <Input
         value={note}
         onChange={handleNoteChange}
         placeholder="Add a note..."
-        className="h-10 w-full max-w-xs text-sm"
+        className="h-11 w-full rounded-2xl glass-surface border-0 px-4 text-sm shadow-none focus-visible:ring-2"
         aria-label="Transaction note"
       />
 
-      <div className="flex w-full max-w-xs gap-2">
-        <button
-          onClick={() => setTxType("expense")}
-          className={cn(
-            "flex-1 rounded-full py-1.5 text-xs font-medium transition-colors",
-            txType === "expense"
-              ? "bg-destructive text-destructive-foreground"
-              : "bg-secondary text-secondary-foreground hover:bg-secondary/80"
-          )}
-        >
-          Expense
-        </button>
-        <button
-          onClick={() => setTxType("income")}
-          className={cn(
-            "flex-1 rounded-full py-1.5 text-xs font-medium transition-colors",
-            txType === "income"
-              ? "bg-success text-success-foreground"
-              : "bg-secondary text-secondary-foreground hover:bg-secondary/80"
-          )}
-        >
-          Income
-        </button>
-      </div>
-
+      {/* 4. Category Chips (single-level pill, hidden scrollbar) */}
       {categories.length > 0 && (
-        <div className="flex w-full max-w-xs gap-1.5 overflow-x-auto" role="radiogroup" aria-label="Category">
-          {categories.map((cat) => (
-            <button
-              key={cat.id}
-              onClick={() => setSelectedCategoryId(selectedCategoryId === cat.id ? undefined : cat.id)}
-              className={cn(
-                "shrink-0 rounded-full px-3 py-1.5 text-xs font-medium transition-colors",
-                selectedCategoryId === cat.id
-                  ? "bg-accent-color text-white"
-                  : "bg-secondary text-secondary-foreground hover:bg-secondary/80"
-              )}
-              role="radio"
-              aria-checked={selectedCategoryId === cat.id}
-            >
-              <CategoryBadge category={cat} size="md" />
-            </button>
-          ))}
-        </div>
-      )}
-
-      {accounts.length > 0 && (
-        <div className="flex w-full max-w-xs gap-1.5 overflow-x-auto" role="radiogroup" aria-label="Payment source">
-          {accounts.map((account) => (
-            <button
-              key={account.id}
-              onClick={() => setSelectedAccountId(account.id)}
-              className={cn(
-                "shrink-0 rounded-full px-3 py-1.5 text-xs font-medium transition-colors",
-                selectedAccountId === account.id
-                  ? "bg-accent-color text-white"
-                  : "bg-secondary text-secondary-foreground hover:bg-secondary/80"
-              )}
-              role="radio"
-              aria-checked={selectedAccountId === account.id}
-            >
-              {account.name}
-              <span className="ml-1 opacity-70 tabular-nums">
-                {formatBalance(account.balance)}
-              </span>
-            </button>
-          ))}
-        </div>
-      )}
-
-      <div className="flex flex-col gap-2" role="grid" aria-label="Keypad">
-        {KEYS.map((row) => (
-          <div key={row.join("")} className="flex justify-center gap-2" role="row">
-            {row.map((key) => (
+        <div
+          className="flex w-full gap-1.5 overflow-x-auto py-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+          role="radiogroup"
+          aria-label="Category"
+        >
+          {categories.map((cat) => {
+            const active = selectedCategoryId === cat.id
+            return (
               <button
+                key={cat.id}
+                type="button"
+                onClick={() => setSelectedCategoryId(active ? undefined : cat.id)}
+                className={cn(
+                  "inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-full px-3.5 py-2 text-xs font-medium transition-colors",
+                  active
+                    ? "bg-accent-color text-accent-color-foreground shadow-sm"
+                    : "glass-surface text-foreground/85 hover:bg-foreground/[0.06]"
+                )}
+                role="radio"
+                aria-checked={active}
+              >
+                <span
+                  className="inline-flex h-4 w-4 items-center justify-center rounded-full"
+                  style={!active && cat.color ? { color: cat.color } : undefined}
+                  aria-hidden="true"
+                >
+                  <PhosphorIcon name={cat.icon || "tag"} className="h-3.5 w-3.5" />
+                </span>
+                <span>{cat.name}</span>
+              </button>
+            )
+          })}
+        </div>
+      )}
+
+      {/* 5. Account Chips (single-level pill, hidden scrollbar) */}
+      {accounts.length > 0 && (
+        <div
+          className="flex w-full gap-1.5 overflow-x-auto py-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+          role="radiogroup"
+          aria-label="Payment source"
+        >
+          {accounts.map((account) => {
+            const active = selectedAccountId === account.id
+            return (
+              <button
+                key={account.id}
+                type="button"
+                onClick={() => setSelectedAccountId(account.id)}
+                className={cn(
+                  "inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-full px-3.5 py-2 text-xs font-medium transition-colors",
+                  active
+                    ? "bg-accent-color text-accent-color-foreground shadow-sm"
+                    : "glass-surface text-foreground/85 hover:bg-foreground/[0.06]"
+                )}
+                role="radio"
+                aria-checked={active}
+              >
+                <span
+                  className="inline-flex h-4 w-4 items-center justify-center rounded-full"
+                  style={!active && account.color ? { color: account.color } : undefined}
+                  aria-hidden="true"
+                >
+                  <AccountIcon icon={account.icon} className="h-3.5 w-3.5" />
+                </span>
+                <span>{account.name}</span>
+                <span className="opacity-70 tabular-nums">
+                  {formatCurrency(account.balance, currency)}
+                </span>
+              </button>
+            )
+          })}
+        </div>
+      )}
+
+      {/* 6. 3-Column Glass Numeric Keypad */}
+      <div className="flex w-full flex-col gap-2" role="grid" aria-label="Keypad">
+        {keys.map((row) => (
+          <div key={row.join("")} className="grid grid-cols-3 gap-2" role="row">
+            {row.map((key) => (
+              <Button
                 key={key}
+                type="button"
+                variant="glass"
                 onClick={() => handleKey(key)}
                 className={cn(
-                  "flex h-16 w-20 items-center justify-center rounded-xl text-xl font-medium transition-all",
-                  "bg-secondary text-secondary-foreground active:scale-95 active:bg-muted-foreground/20",
-                  key === "⌫" && "text-muted-foreground"
+                  "h-14 w-full rounded-2xl text-xl font-semibold",
+                  key === "⌫" && "text-muted-foreground",
+                  key === "000" && "text-base font-semibold"
                 )}
                 aria-label={key === "⌫" ? "Delete" : key === "." ? "Decimal point" : key}
                 role="gridcell"
               >
-                {key === "⌫" ? "⌫" : key}
-              </button>
+                {key === "⌫" ? <Delete className="h-5 w-5" aria-hidden="true" /> : key}
+              </Button>
             ))}
           </div>
         ))}
       </div>
 
-      <div className="flex w-full max-w-xs gap-3">
-        <button
+      {/* 7. Cancel & Save Row */}
+      <div className="grid w-full grid-cols-2 gap-2.5 pt-1">
+        <Button
+          type="button"
+          variant="glass"
+          size="lg"
           onClick={onClose}
-          className="flex-1 rounded-xl bg-secondary py-3 text-sm font-medium text-muted-foreground"
+          className="h-12 rounded-2xl text-muted-foreground"
           aria-label="Cancel and close keypad"
         >
           Cancel
-        </button>
-        <button
+        </Button>
+        <Button
+          type="button"
+          size="lg"
           onClick={handleSubmit}
-          disabled={!display || isNaN(parseFloat(display))}
-          className="flex-1 rounded-xl bg-accent-color py-3 text-sm font-medium text-white disabled:opacity-40"
-          aria-label={display ? `Save expense of Rp${parseFloat(display).toLocaleString("id-ID")}` : "Save expense"}
+          disabled={!canSubmit}
+          className="h-12 rounded-2xl"
+          aria-label={canSubmit ? `Save ${txType} of ${formatCurrency(numericAmount, currency)}` : `Save ${txType}`}
         >
           Save
-        </button>
+        </Button>
       </div>
     </div>
   )

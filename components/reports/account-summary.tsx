@@ -3,6 +3,9 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Wallet } from "lucide-react"
 import { AccountBadge } from "@/components/account-badge"
+import { useCurrency } from "@/hooks/use-currency"
+import { formatCurrency } from "@/lib/currency"
+import { cn } from "@/lib/utils"
 import type { AccountData } from "@/lib/report-utils"
 import type { Account } from "@/lib/db"
 
@@ -12,6 +15,7 @@ interface AccountSummaryProps {
 }
 
 export function AccountSummary({ data, accounts }: AccountSummaryProps) {
+  const currency = useCurrency()
   const accMap = new Map(accounts.map((a) => [a.id, a]))
   const hasData = data.length > 0
 
@@ -47,19 +51,19 @@ export function AccountSummary({ data, accounts }: AccountSummaryProps) {
                   <div className="flex flex-col items-end tabular-nums text-xs">
                     <div className="flex items-center gap-2">
                       <span className="text-success font-medium">
-                        +Rp{item.income.toLocaleString("id-ID")}
+                        {formatCurrency(item.income, currency, { signed: true })}
                       </span>
                       <span className="text-destructive font-medium">
-                        -Rp{item.expenses.toLocaleString("id-ID")}
+                        {formatCurrency(-item.expenses, currency)}
                       </span>
                     </div>
                     <span
-                      className={`font-semibold ${
+                      className={cn(
+                        "font-semibold",
                         item.net >= 0 ? "text-success" : "text-destructive"
-                      }`}
+                      )}
                     >
-                      Net: {item.net >= 0 ? "+" : "-"}Rp
-                      {Math.abs(item.net).toLocaleString("id-ID")}
+                      Net: {formatCurrency(item.net, currency, { signed: true })}
                     </span>
                   </div>
                 </div>

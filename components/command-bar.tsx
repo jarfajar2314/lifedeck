@@ -2,9 +2,12 @@
 
 import { useState, useRef, useMemo, useCallback } from "react"
 import { parseCommand } from "@/lib/command-parser"
+import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { SendHorizonal, Plus } from "lucide-react"
 import { cn } from "@/lib/utils"
+import { useCurrency } from "@/hooks/use-currency"
+import { formatCurrency } from "@/lib/currency"
 import type { Account } from "@/lib/db"
 import { uid } from "@/lib/uid"
 import * as store from "@/lib/data-store"
@@ -20,7 +23,10 @@ type CommandBarProps = {
 }
 
 export function CommandBar({ onExpense, onIncome, onTransfer, onTask, onNote, accounts, spaceId }: CommandBarProps) {
+  const currency = useCurrency()
   const [value, setValue] = useState("")
+  const [activeIndex, setActiveIndex] = useState(0)
+  const [dismissed, setDismissed] = useState(false)
   const inputRef = useRef<HTMLInputElement>(null)
 
   const result = value ? parseCommand(value) : null
@@ -37,12 +43,15 @@ export function CommandBar({ onExpense, onIncome, onTransfer, onTask, onNote, ac
     return accounts.filter((a) => a.name.toLowerCase().includes(partial))
   }, [atMatch, accounts])
 
-  const showPopover = atMatch !== null
+  const showPopover = atMatch !== null && !dismissed
+  const safeIndex = suggestions.length > 0 ? Math.min(activeIndex, suggestions.length - 1) : 0
 
   const handleSuggestionClick = useCallback((accountName: string) => {
     if (!atMatch) return
     const before = value.slice(0, value.lastIndexOf(atMatch.full))
     setValue(before + "@" + accountName)
+    setActiveIndex(0)
+    setDismissed(false)
     inputRef.current?.focus()
   }, [value, atMatch])
 
@@ -76,84 +85,124 @@ export function CommandBar({ onExpense, onIncome, onTransfer, onTask, onNote, ac
         break
     }
     setValue("")
+    setActiveIndex(0)
+    setDismissed(false)
     inputRef.current?.focus()
   }
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key === "Escape" && showPopover) {
+      e.preventDefault()
+      setDismissed(true)
+      return
+    }
+    if (e.key === "ArrowDown" && showPopover && suggestions.length > 0) {
+      e.preventDefault()
+      setActiveIndex((prev) => (prev + 1) % suggestions.length)
+      return
+    }
+    if (e.key === "ArrowUp" && showPopover && suggestions.length > 0) {
+      e.preventDefault()
+      setActiveIndex((prev) => (prev - 1 + suggestions.length) % suggestions.length)
+      return
+    }
+    if (e.key === "Tab" && showPopover && suggestions.length > 0) {
+      e.preventDefault()
+      handleSuggestionClick(suggestions[safeIndex].name)
+      return
+    }
     if (e.key === "Enter") {
       if (showPopover && atMatch && suggestions.length === 0 && atMatch.partial.length > 0) {
+        e.preventDefault()
         handleCreateAccount()
         return
+      }
+      if (showPopover && atMatch && suggestions.length > 0) {
+        const hasExactMatch = suggestions.some(
+          (a) => a.name.toLowerCase() === atMatch.partial.toLowerCase()
+        )
+        if (!hasExactMatch) {
+          e.preventDefault()
+          handleSuggestionClick(suggestions[safeIndex].name)
+          return
+        }
       }
       handleSubmit()
     }
   }
 
-  const hintColor = hint === "expense" ? "text-success"
-    : hint === "income" ? "text-blue-500"
-    : hint === "transfer" ? "text-amber-500"
-    : hint === "task" ? "text-violet-500"
-    : hint === "note" ? "text-cyan-500"
+  const hintColor = hint === "expense" ? "text-destructive"
+    : hint === "income" ? "text-success"
+    : hint === "transfer" ? "text-muted-foreground"
+    : hint === "task" ? "text-accent-color"
+    : hint === "note" ? "text-foreground"
     : ""
 
   return (
     <div
-      className="fixed bottom-0 left-0 right-0 z-50 border-t border-border bg-background/80 backdrop-blur-xl p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]"
+      className="pointer-events-none fixed bottom-[calc(1.5rem+env(safe-area-inset-bottom))] [html[data-tabbar=open]_&]:bottom-[calc(3.5rem+env(safe-area-inset-bottom))] left-0 right-0 z-50 px-3 pb-2 pt-2 transition-[bottom] duration-300"
       role="search"
       aria-label="Universal command bar"
     >
-      <div className="mx-auto flex max-w-2xl flex-col gap-1">
+      <div className="pointer-events-auto mx-auto flex max-w-2xl flex-col gap-2">
         {showPopover && (
-          <div className="overflow-hidden rounded-xl border border-border bg-popover shadow-lg">
+          <div className="overflow-hidden rounded-2xl glass-floating">
             {suggestions.length > 0 ? (
               <ul className="py-1" role="listbox" aria-label="Account suggestions">
-                {suggestions.map((a) => (
+                {suggestions.map((a, idx) => (
                   <li key={a.id}>
                     <button
                       type="button"
                       onClick={() => handleSuggestionClick(a.name)}
-                      className="flex w-full items-center justify-between px-3 py-2 text-left text-sm transition-colors hover:bg-secondary"
+                      className={cn(
+                        "flex w-full items-center justify-between px-3.5 py-2.5 text-left text-sm transition-colors hover:bg-secondary/60",
+                        idx === safeIndex && "bg-secondary/60"
+                      )}
                       role="option"
-                      aria-selected={false}
+                      aria-selected={idx === safeIndex}
                     >
                       <span className="font-medium">@{a.name}</span>
                       <span className="text-xs text-muted-foreground tabular-nums">
-                        {formatBalance(a.balance)}
+                        {formatCurrency(a.balance, currency)}
                       </span>
                     </button>
                   </li>
                 ))}
               </ul>
             ) : atMatch.partial.length > 0 ? (
-              <div className="flex items-center justify-between px-3 py-2">
+              <div className="flex items-center justify-between px-3.5 py-2.5">
                 <span className="text-sm text-muted-foreground">
                   No accounts match &apos;@{atMatch.partial}&apos;
                 </span>
-                <button
+                <Button
                   type="button"
+                  size="xs"
                   onClick={handleCreateAccount}
-                  className="flex items-center gap-1 rounded-lg bg-accent-color px-3 py-1.5 text-xs font-medium text-white transition-opacity hover:opacity-90"
                 >
                   <Plus className="h-3 w-3" />
                   Create &apos;{atMatch.partial}&apos;
-                </button>
+                </Button>
               </div>
             ) : (
-              <div className="px-3 py-2 text-sm text-muted-foreground">
+              <div className="px-3.5 py-2.5 text-sm text-muted-foreground">
                 Type an account name...
               </div>
             )}
           </div>
         )}
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 rounded-full glass-floating p-1.5 pl-4">
           <div className="relative flex-1">
             <Input
               ref={inputRef}
               value={value}
-              onChange={(e) => setValue(e.target.value)}
+              onChange={(e) => {
+                setValue(e.target.value)
+                setActiveIndex(0)
+                setDismissed(false)
+              }}
               onKeyDown={handleKeyDown}
-              placeholder="25k lunch @gopay · +2M salary @gopay · transfer 50k @gopay @bca"
-              className="h-12 pr-10 text-base"
+              placeholder="25k lunch @gopay · todo · note"
+              className="h-11 border-0 bg-transparent px-0 pr-20 text-base shadow-none focus-visible:border-0 focus-visible:ring-0"
               aria-label="Type a command: expense, income, transfer, task, or note"
               aria-describedby="command-hint"
               autoComplete="off"
@@ -164,7 +213,7 @@ export function CommandBar({ onExpense, onIncome, onTransfer, onTask, onNote, ac
                 role="status"
                 aria-live="polite"
                 className={cn(
-                  "pointer-events-none absolute right-12 top-1/2 -translate-y-1/2 text-xs font-medium uppercase tracking-wider",
+                  "pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xs font-medium uppercase tracking-wider",
                   hintColor
                 )}
               >
@@ -172,21 +221,17 @@ export function CommandBar({ onExpense, onIncome, onTransfer, onTask, onNote, ac
               </span>
             )}
           </div>
-          <button
+          <Button
+            type="button"
+            size="icon"
             onClick={handleSubmit}
-            className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-accent-color text-white transition-opacity hover:opacity-90"
+            className="shrink-0"
             aria-label="Submit command"
           >
             <SendHorizonal className="h-5 w-5" aria-hidden="true" />
-          </button>
+          </Button>
         </div>
       </div>
     </div>
   )
-}
-
-function formatBalance(balance: number): string {
-  const abs = Math.abs(balance)
-  const formatted = abs.toLocaleString("id-ID", { style: "currency", currency: "IDR", minimumFractionDigits: 0, maximumFractionDigits: 0 })
-  return balance < 0 ? `-${formatted}` : formatted
 }

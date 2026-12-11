@@ -34,6 +34,7 @@
   --color-accent: var(--accent);
   --color-muted-foreground: var(--muted-foreground);
   --color-accent-color: var(--accent-color);
+  --color-accent-color-foreground: var(--accent-color-foreground);
   --color-muted: var(--muted);
   --color-secondary-foreground: var(--secondary-foreground);
   --color-secondary: var(--secondary);
@@ -88,6 +89,12 @@
   --sidebar-border: oklch(0.922 0 0);
   --sidebar-ring: oklch(0.708 0 0);
   --accent-color: oklch(0.72 0.18 160);
+  --accent-color-foreground: oklch(0.145 0 0);
+  --glass-bg: oklch(1 0 0 / 0.72);
+  --glass-bg-strong: oklch(1 0 0 / 0.84);
+  --glass-border: oklch(0.145 0 0 / 0.08);
+  --glass-specular: oklch(1 0 0 / 0.75);
+  --glass-shadow: 0 8px 30px -12px oklch(0.145 0 0 / 0.12);
 }
 
 .dark {
@@ -125,6 +132,12 @@
   --sidebar-border: oklch(1 0 0 / 10%);
   --sidebar-ring: oklch(0.556 0 0);
   --accent-color: oklch(0.72 0.18 160);
+  --accent-color-foreground: oklch(0.145 0 0);
+  --glass-bg: oklch(0.205 0 0 / 0.62);
+  --glass-bg-strong: oklch(0.18 0 0 / 0.78);
+  --glass-border: oklch(1 0 0 / 0.11);
+  --glass-specular: oklch(1 0 0 / 0.14);
+  --glass-shadow: 0 12px 32px -12px oklch(0 0 0 / 0.55);
 }
 
 .oled {
@@ -156,6 +169,13 @@
   --sidebar-accent-foreground: oklch(0.985 0 0);
   --sidebar-border: oklch(1 0 0 / 8%);
   --sidebar-ring: oklch(0.556 0 0);
+  --accent-color: oklch(0.72 0.18 160);
+  --accent-color-foreground: oklch(0.145 0 0);
+  --glass-bg: oklch(0.06 0 0 / 0.88);
+  --glass-bg-strong: oklch(0.04 0 0 / 0.94);
+  --glass-border: oklch(1 0 0 / 0.10);
+  --glass-specular: oklch(1 0 0 / 0.10);
+  --glass-shadow: none;
 }
 
 @layer base {
@@ -167,14 +187,81 @@
   }
   body {
     @apply bg-background text-foreground;
+    position: relative;
+  }
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background:
+      radial-gradient(65% 45% at 15% 0%, color-mix(in oklch, var(--accent-color) 11%, transparent), transparent 70%),
+      radial-gradient(55% 40% at 90% 92%, color-mix(in oklch, var(--accent-color) 6%, transparent), transparent 75%);
+  }
+  html.oled body::before {
+    display: none;
   }
   html {
     @apply font-sans;
+    -webkit-tap-highlight-color: transparent;
+    scrollbar-width: none;
   }
-  /* Ensure 48px minimum touch targets on mobile */
-  @media (pointer: coarse) {
-    button, a, [role="button"], input, select, textarea {
-      min-height: 48px;
-    }
+  html::-webkit-scrollbar,
+  *::-webkit-scrollbar {
+    display: none;
+  }
+  * {
+    scrollbar-width: none;
+  }
+  body {
+    overflow-x: hidden;
+  }
+}
+
+@layer utilities {
+  .glass-surface {
+    background-color: var(--glass-bg);
+    backdrop-filter: blur(10px) saturate(140%);
+    -webkit-backdrop-filter: blur(10px) saturate(140%);
+    border: 1px solid var(--glass-border);
+    box-shadow: inset 0 1px 0 0 var(--glass-specular), var(--glass-shadow);
+  }
+  .glass-floating {
+    background-color: var(--glass-bg-strong);
+    backdrop-filter: blur(12px) saturate(150%);
+    -webkit-backdrop-filter: blur(12px) saturate(150%);
+    border: 1px solid var(--glass-border);
+    box-shadow: inset 0 1px 0 0 var(--glass-specular), var(--glass-shadow);
+  }
+}
+
+html.lite-glass body::before {
+  display: none;
+}
+html.lite-glass .glass-surface {
+  background-color: var(--card);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+html.lite-glass .glass-floating {
+  background-color: var(--popover);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  body::before {
+    display: none;
+  }
+  .glass-surface {
+    background-color: var(--card);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+  .glass-floating {
+    background-color: var(--popover);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
   }
 }

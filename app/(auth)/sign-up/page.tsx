@@ -7,6 +7,7 @@ import { authClient } from "@/lib/auth-client"
 import { useAuth } from "@/components/auth-provider"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
+import { PasswordInput } from "@/components/password-input"
 import { Label } from "@/components/ui/label"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import Link from "next/link"
@@ -54,6 +55,7 @@ export default function SignUpPage() {
               <Input
                 id="name"
                 autoComplete="name"
+                placeholder="Your name"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 required
@@ -65,6 +67,7 @@ export default function SignUpPage() {
                 id="email"
                 type="email"
                 autoComplete="email"
+                placeholder="you@example.com"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 required
@@ -72,9 +75,9 @@ export default function SignUpPage() {
             </div>
             <div className="flex flex-col gap-1.5">
               <Label htmlFor="password">Password</Label>
-              <Input
+              <PasswordInput
                 id="password"
-                type="password"
+                placeholder="Password"
                 autoComplete="new-password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
@@ -88,7 +91,7 @@ export default function SignUpPage() {
           </form>
           <p className="mt-4 text-center text-sm text-muted-foreground">
             Already have an account?{" "}
-            <Link href="/sign-in" className="underline underline-offset-2">Sign In</Link>
+            <Link href="/sign-in" className="inline-flex min-h-11 items-center px-1 underline underline-offset-2">Sign In</Link>
           </p>
         </CardContent>
       </Card>

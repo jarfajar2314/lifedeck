@@ -4,11 +4,14 @@ import { useEffect, useState } from "react"
 import { Drawer, DrawerContent, DrawerHeader, DrawerTitle } from "@/components/ui/drawer"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Separator } from "@/components/ui/separator"
 import { useTransactions } from "@/hooks/use-db"
 import { toast } from "sonner"
 import { Pencil, Check, X, Plus, ArrowRightFromLine, Wallet } from "lucide-react"
 import { AccountBadge } from "@/components/account-badge"
+import { useCurrency } from "@/hooks/use-currency"
+import { formatCurrency } from "@/lib/currency"
 import { cn } from "@/lib/utils"
 import * as store from "@/lib/data-store"
 import { isInflow } from "@/lib/transaction-math"
@@ -23,6 +26,7 @@ type AccountDetailProps = {
 }
 
 export function AccountDetail({ account, open, onOpenChange, accounts, spaceId }: AccountDetailProps) {
+  const currency = useCurrency()
   const { add: addTransaction, items: allTxs } = useTransactions(spaceId)
   const [editing, setEditing] = useState(false)
   const [editName, setEditName] = useState("")
@@ -75,7 +79,7 @@ export function AccountDetail({ account, open, onOpenChange, accounts, spaceId }
     setIncomeAmount("")
     setIncomeNote("")
     setIncomeOpen(false)
-    toast(`Income: +Rp${amount.toLocaleString("id-ID")} @${acc.name}`)
+    toast(`Income: ${formatCurrency(amount, currency, { signed: true })} @${acc.name}`)
   }
 
   async function handleTransfer() {
@@ -94,7 +98,7 @@ export function AccountDetail({ account, open, onOpenChange, accounts, spaceId }
     setTransferTargetId("")
     setTransferNote("")
     setTransferOpen(false)
-    toast(`Transfer: Rp${amount.toLocaleString("id-ID")} @${acc.name} → @${target.name}`)
+    toast(`Transfer: ${formatCurrency(amount, currency)} @${acc.name} → @${target.name}`)
   }
 
   return (
@@ -132,7 +136,7 @@ export function AccountDetail({ account, open, onOpenChange, accounts, spaceId }
             )}
           </DrawerTitle>
           <p className="text-2xl font-bold tabular-nums">
-            {formatBalance(acc.balance)}
+            {formatCurrency(acc.balance, currency)}
           </p>
         </DrawerHeader>
 
@@ -182,24 +186,31 @@ export function AccountDetail({ account, open, onOpenChange, accounts, spaceId }
                   placeholder="Amount"
                   type="text"
                   inputMode="decimal"
-                  className="h-10 text-sm"
+                  className="text-sm"
                   autoFocus
                 />
-                <select
-                  value={transferTargetId}
-                  onChange={(e) => setTransferTargetId(e.target.value)}
-                  className="flex h-10 w-full rounded-lg border border-input bg-background px-3 py-2 text-sm"
-                >
-                  <option value="">Select target account</option>
-                  {otherAccounts.map((a) => (
-                    <option key={a.id} value={a.id}>{a.name} ({formatBalance(a.balance)})</option>
-                  ))}
-                </select>
+                <Select value={transferTargetId} onValueChange={(v) => setTransferTargetId(v ?? "")}>
+                  <SelectTrigger className="w-full" aria-label="Target account">
+                    <SelectValue placeholder="Select target account">
+                      {(() => {
+                        const t = otherAccounts.find((a) => a.id === transferTargetId)
+                        return t ? `${t.name} (${formatCurrency(t.balance, currency)})` : undefined
+                      })()}
+                    </SelectValue>
+                  </SelectTrigger>
+                  <SelectContent>
+                    {otherAccounts.map((a) => (
+                      <SelectItem key={a.id} value={a.id} label={a.name}>
+                        {a.name} ({formatCurrency(a.balance, currency)})
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
                 <Input
                   value={transferNote}
                   onChange={(e) => setTransferNote(e.target.value)}
                   placeholder="Note (optional)"
-                  className="h-10 text-sm"
+                  className="text-sm"
                 />
                 <div className="flex gap-2">
                   <Button size="sm" onClick={handleTransfer} disabled={!transferAmount || isNaN(parseFloat(transferAmount)) || !transferTargetId} className="flex-1">
@@ -239,8 +250,8 @@ export function AccountDetail({ account, open, onOpenChange, accounts, spaceId }
                         </span>
                         <span className="text-sm">{tx.note || "Untitled"}</span>
                       </div>
-                      <span className={cn("text-sm font-semibold tabular-nums", inflow ? "text-success" : "text-destructive")}>
-                        {inflow ? "+" : "-"}Rp{tx.amount.toLocaleString("id-ID")}
+                      <span className={cn("shrink-0 whitespace-nowrap text-sm font-semibold tabular-nums", inflow ? "text-success" : "text-destructive")}>
+                        {formatCurrency(inflow ? tx.amount : -tx.amount, currency, { signed: inflow })}
                       </span>
                     </div>
                   )
@@ -254,10 +265,4 @@ export function AccountDetail({ account, open, onOpenChange, accounts, spaceId }
       </DrawerContent>
     </Drawer>
   )
-}
-
-function formatBalance(balance: number): string {
-  const abs = Math.abs(balance)
-  const formatted = "Rp" + abs.toLocaleString("id-ID")
-  return balance < 0 ? `-${formatted}` : formatted
 }

@@ -95,7 +95,7 @@ export function NoteList({ spaceId, limit }: NoteListProps) {
               transition={{ duration: 0.18, delay: i * 0.02 }}
               onClick={() => setSelected(note)}
               className={cn(
-                "w-full rounded-xl border border-border p-3 text-left transition-colors hover:bg-secondary/50 active:scale-[0.98]",
+                "w-full rounded-xl border border-border p-3 text-left transition-[transform,background-color] duration-200 ease-[cubic-bezier(0.34,1.56,0.64,1)] hover:bg-secondary/50 active:scale-[0.97]",
                 note.isPinned && "border-accent-color/30 bg-accent-color/5"
               )}
               aria-label={note.isPinned ? "Pinned note" : "Note"}

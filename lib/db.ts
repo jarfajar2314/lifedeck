@@ -35,6 +35,7 @@ export interface Account {
   isDefault: boolean
   icon?: string
   color?: string
+  cardDesign?: string
   createdAt: Date
 }
 

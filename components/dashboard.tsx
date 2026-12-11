@@ -2,37 +2,41 @@
 
 import { useCallback, useState, useMemo } from "react"
 import Link from "next/link"
-import { SpaceSelector } from "@/components/space-selector"
+import { AppHeader } from "@/components/app-header"
+import { DashboardSummary } from "@/components/dashboard-summary"
+import { AccountCardDeck } from "@/components/account-card-deck"
 import { TransactionList } from "@/components/transaction-list"
-import { TaskList } from "@/components/task-list"
 import { NoteList } from "@/components/note-list"
 import { CommandBar } from "@/components/command-bar"
 import { ExpenseKeypad } from "@/components/expense-keypad"
 import { UserMenu } from "@/components/user-menu"
 import { AccountDetail } from "@/components/account-detail"
 import { OfflineIndicator } from "@/components/offline-indicator"
-import { Drawer, DrawerContent } from "@/components/ui/drawer"
+import { Drawer, DrawerContent, DrawerHeader, DrawerTitle, DrawerDescription } from "@/components/ui/drawer"
+import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { useAuth } from "@/components/auth-provider"
 import { useTransactions, useTasks, useNotes, useAccounts, useCategories, useCategoryKeywords } from "@/hooks/use-db"
 import { useSpaces } from "@/hooks/use-spaces"
 import { useRealtime } from "@/hooks/use-realtime"
+import { useCurrency } from "@/hooks/use-currency"
+import { formatCurrency } from "@/lib/currency"
 import { haptics } from "@/lib/haptics"
-import { Avatar, AvatarFallback } from "@/components/ui/avatar"
 import { Skeleton } from "@/components/ui/skeleton"
-import { Wallet, CreditCard, ListChecks, StickyNote, Plus, ArrowUpRight } from "lucide-react"
+import { Wallet, CreditCard, StickyNote, Plus, ArrowUpRight, Layers, ArrowUpDown } from "lucide-react"
 import { toast } from "sonner"
 import { uid } from "@/lib/uid"
 import * as store from "@/lib/data-store"
 import { matchCategory } from "@/lib/categories"
-import { LifeDeckLogo } from "@/components/lifedeck-logo"
 import type { Account } from "@/lib/db"
 
 export function Dashboard() {
   const { user } = useAuth()
+  const currency = useCurrency()
   const { spaces, currentId, setCurrentId, createSpace, joinSpace, regenerateInviteCode, members } = useSpaces(user?.id)
   const [keypadOpen, setKeypadOpen] = useState(false)
   const [userMenuOpen, setUserMenuOpen] = useState(false)
+  const [walletOpen, setWalletOpen] = useState(false)
   const [selectedAccount, setSelectedAccount] = useState<Account | null>(null)
 
   useRealtime()
@@ -45,7 +49,7 @@ export function Dashboard() {
     for (const kw of categoryKeywords) m.set(kw.keyword.toLowerCase(), kw.categoryId)
     return m
   }, [categoryKeywords])
-  const { add: addTransaction } = useTransactions(currentId)
+  const { items: transactions, loading: txLoading, add: addTransaction } = useTransactions(currentId)
   const { add: addTask } = useTasks(currentId)
   const { add: addNote } = useNotes(currentId)
 
@@ -65,7 +69,7 @@ export function Dashboard() {
       if (match) {
         addTransaction({ spaceId: currentId, amount, type: "expense", note, categoryId, accountId: match.id, loggedAt: new Date(), createdBy: user?.id })
         haptics.success()
-        toast(`Expense: -Rp${amount.toLocaleString("id-ID")} @${match.name}`)
+        toast(`Expense: ${formatCurrency(-amount, currency)} @${match.name}`)
         return
       }
       toast(`Account "${account}" not found`, {
@@ -77,7 +81,7 @@ export function Dashboard() {
             store.invalidate(["accounts"])
             addTransaction({ spaceId: currentId, amount, type: "expense", note, categoryId, accountId: newId, loggedAt: new Date(), createdBy: user?.id })
             haptics.success()
-            toast(`Expense: -Rp${amount.toLocaleString("id-ID")} @${account}`)
+            toast(`Expense: ${formatCurrency(-amount, currency)} @${account}`)
           },
         },
       })
@@ -90,8 +94,8 @@ export function Dashboard() {
       addTransaction({ spaceId: currentId, amount, type: "expense", note, categoryId, loggedAt: new Date(), createdBy: user?.id })
     }
     haptics.success()
-    toast(`Expense: -Rp${amount.toLocaleString("id-ID")}${targetId ? ` @${accounts.find(a => a.id === targetId)?.name ?? ""}` : ""}`)
-  }, [currentId, user?.id, resolveAccount, resolveCategory, addTransaction, members, accounts, keywordMap])
+    toast(`Expense: ${formatCurrency(-amount, currency)}${targetId ? ` @${accounts.find(a => a.id === targetId)?.name ?? ""}` : ""}`)
+  }, [currentId, user?.id, currency, resolveAccount, resolveCategory, addTransaction, members, accounts, keywordMap])
 
   const handleIncome = useCallback(async (amount: number, note?: string, account?: string, category?: string) => {
     const currentMember = members.find((m) => m.spaceId === currentId && m.userId === user?.id)
@@ -101,7 +105,7 @@ export function Dashboard() {
       if (match) {
         addTransaction({ spaceId: currentId, amount, type: "income", note, categoryId, accountId: match.id, loggedAt: new Date(), createdBy: user?.id })
         haptics.success()
-        toast(`Income: +Rp${amount.toLocaleString("id-ID")} @${match.name}`)
+        toast(`Income: ${formatCurrency(amount, currency, { signed: true })} @${match.name}`)
         return
       }
       toast(`Account "${account}" not found`, {
@@ -113,7 +117,7 @@ export function Dashboard() {
             store.invalidate(["accounts"])
             addTransaction({ spaceId: currentId, amount, type: "income", note, categoryId, accountId: newId, loggedAt: new Date(), createdBy: user?.id })
             haptics.success()
-            toast(`Income: +Rp${amount.toLocaleString("id-ID")} @${account}`)
+            toast(`Income: ${formatCurrency(amount, currency, { signed: true })} @${account}`)
           },
         },
       })
@@ -126,8 +130,8 @@ export function Dashboard() {
       addTransaction({ spaceId: currentId, amount, type: "income", note, categoryId, loggedAt: new Date(), createdBy: user?.id })
     }
     haptics.success()
-    toast(`Income: +Rp${amount.toLocaleString("id-ID")}${targetId ? ` @${accounts.find(a => a.id === targetId)?.name ?? ""}` : ""}`)
-  }, [currentId, user?.id, resolveAccount, resolveCategory, addTransaction, members, accounts, keywordMap])
+    toast(`Income: ${formatCurrency(amount, currency, { signed: true })}${targetId ? ` @${accounts.find(a => a.id === targetId)?.name ?? ""}` : ""}`)
+  }, [currentId, user?.id, currency, resolveAccount, resolveCategory, addTransaction, members, accounts, keywordMap])
 
   const handleTransfer = useCallback(async (amount: number, fromAccount: string, toAccount: string, note?: string) => {
     const from = resolveAccount(fromAccount)
@@ -145,8 +149,8 @@ export function Dashboard() {
     await addTransaction({ spaceId: currentId, amount, type: "transfer", transferPairId: pairId, transferDirection: "out", accountId: from.id, note: note || `Transfer to ${to.name}`, loggedAt: now, createdBy: user?.id })
     await addTransaction({ spaceId: currentId, amount, type: "transfer", transferPairId: pairId, transferDirection: "in", accountId: to.id, note: note || `Transfer from ${from.name}`, loggedAt: now, createdBy: user?.id })
     haptics.success()
-    toast(`Transfer: Rp${amount.toLocaleString("id-ID")} @${from.name} → @${to.name}`)
-  }, [currentId, user?.id, resolveAccount, addTransaction])
+    toast(`Transfer: ${formatCurrency(amount, currency)} @${from.name} → @${to.name}`)
+  }, [currentId, user?.id, currency, resolveAccount, addTransaction])
 
   const handleTask = useCallback((title: string) => {
     addTask({ spaceId: currentId, title, isCompleted: false, priority: "medium" })
@@ -164,9 +168,9 @@ export function Dashboard() {
     const resolvedCategoryId = categoryId || (note ? matchCategory(note, keywordMap) : undefined)
     const t = txType || "expense"
     addTransaction({ spaceId: currentId, amount, type: t, accountId, categoryId: resolvedCategoryId, note, loggedAt: new Date(), createdBy: user?.id })
-    toast(`${t === "expense" ? "Expense" : "Income"}: ${t === "expense" ? "-" : "+"}Rp${amount.toLocaleString("id-ID")}`)
+    toast(`${t === "expense" ? "Expense" : "Income"}: ${formatCurrency(t === "expense" ? -amount : amount, currency, { signed: t === "income" })}`)
     setKeypadOpen(false)
-  }, [currentId, user?.id, addTransaction, keywordMap])
+  }, [currentId, user?.id, currency, addTransaction, keywordMap])
 
   if (!user) {
     return (
@@ -184,38 +188,25 @@ export function Dashboard() {
 
       <OfflineIndicator />
 
-      <header className="sticky top-0 z-30 border-b border-border bg-background/80 backdrop-blur-xl">
-        <div className="mx-auto flex max-w-2xl items-center justify-between px-4 py-3">
-          <div className="flex items-center gap-3">
-            <LifeDeckLogo />
-            <SpaceSelector
-              spaces={spaces}
-              currentId={currentId}
-              onSwitch={setCurrentId}
-              onCreateSpace={createSpace}
-              onJoinSpace={joinSpace}
-              onRegenerateCode={regenerateInviteCode}
-            />
-          </div>
-          <div className="flex items-center gap-2">
-            <button
-              onClick={() => setUserMenuOpen(true)}
-              className="flex items-center justify-center rounded-full transition-colors hover:bg-secondary/50"
-              aria-label="Open settings"
-              title="Settings"
-              style={{ width: 48, height: 48 }}
-            >
-              <Avatar size="sm">
-                <AvatarFallback className="text-foreground font-bold text-sm">
-                  {user?.name?.charAt(0)?.toUpperCase() || "U"}
-                </AvatarFallback>
-              </Avatar>
-            </button>
-          </div>
-        </div>
-      </header>
+      <AppHeader
+        spaces={spaces}
+        currentId={currentId}
+        onSwitch={setCurrentId}
+        onCreateSpace={createSpace}
+        onJoinSpace={joinSpace}
+        onRegenerateCode={regenerateInviteCode}
+        userName={user?.name}
+        onOpenUserMenu={() => setUserMenuOpen(true)}
+        showReportsLink
+      />
 
       <main id="main-content" className="mx-auto flex w-full max-w-2xl flex-1 flex-col gap-4 px-4 py-4">
+        <DashboardSummary
+          accounts={accounts}
+          transactions={transactions}
+          loading={accountsLoading || txLoading}
+        />
+
         <section aria-labelledby="money-heading">
           <Card>
             <CardHeader className="flex flex-row items-center justify-between pb-2">
@@ -229,13 +220,16 @@ export function Dashboard() {
                 >
                   See All <ArrowUpRight className="h-3 w-3" />
                 </Link>
-                <button
+                <Button
+                  type="button"
+                  variant="glass"
+                  size="icon"
                   onClick={() => setKeypadOpen(true)}
-                  className="flex h-12 w-12 items-center justify-center rounded-lg bg-accent-color/10 text-accent-color hover:bg-accent-color/20"
+                  className="border-accent-color/25 bg-accent-color/15 text-accent-color hover:bg-accent-color/25"
                   aria-label="Add expense"
                 >
                   <Plus className="h-4 w-4" aria-hidden="true" />
-                </button>
+                </Button>
               </div>
             </CardHeader>
             <CardContent>
@@ -251,54 +245,42 @@ export function Dashboard() {
                 <CardTitle id="accounts-heading" className="flex items-center gap-2 text-base">
                   <CreditCard className="h-4 w-4" aria-hidden="true" /> Accounts
                 </CardTitle>
-                <Link
-                  href="/settings/space/accounts"
-                  className="flex h-8 items-center gap-1 rounded-lg px-2.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-secondary/50"
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => setWalletOpen(true)}
+                  className="text-muted-foreground"
                 >
-                  See All <ArrowUpRight className="h-3 w-3" />
-                </Link>
+                  <Layers className="h-3.5 w-3.5" aria-hidden="true" />
+                  {accounts.length > 4 ? `+${accounts.length - 4} More` : "More"}
+                </Button>
               </CardHeader>
               <CardContent>
                 {accountsLoading ? (
-                  <div className="flex flex-col gap-1">
-                    {[0, 1, 2].map((i) => (
-                      <div key={i} className="flex items-center justify-between px-3 py-2.5">
-                        <Skeleton className="h-4 w-24" />
-                        <Skeleton className="h-4 w-16" />
+                  <div className="grid grid-cols-2 gap-2.5">
+                    {[0, 1].map((i) => (
+                      <div key={i} className="flex min-h-24 flex-col justify-between gap-3 rounded-2xl glass-surface p-3.5">
+                        <div className="flex items-center gap-2">
+                          <Skeleton className="h-5 w-5 rounded-full" />
+                          <Skeleton className="h-3.5 w-20" />
+                        </div>
+                        <Skeleton className="h-5 w-24" />
                       </div>
                     ))}
                   </div>
                 ) : (
-                <div className="flex flex-col gap-1">
-                  {accounts.map((a) => (
-                    <button
-                      key={a.id}
-                      onClick={() => setSelectedAccount(a)}
-                      className="flex w-full items-center justify-between rounded-xl px-3 py-2.5 transition-colors hover:bg-secondary/50 active:scale-[0.98]"
-                    >
-                      <span className="text-sm font-medium">{a.name}</span>
-                      <span className="text-sm tabular-nums text-muted-foreground">{formatBalance(a.balance)}</span>
-                    </button>
-                  ))}
-                </div>
+                  <AccountCardDeck
+                    accounts={accounts}
+                    variant="bento"
+                    limit={4}
+                    onSelect={setSelectedAccount}
+                  />
                 )}
               </CardContent>
             </Card>
           </section>
         ) : null}
-
-        <section aria-labelledby="tasks-heading">
-          <Card>
-            <CardHeader className="pb-2">
-              <CardTitle id="tasks-heading" className="flex items-center gap-2 text-base">
-                <ListChecks className="h-4 w-4" aria-hidden="true" /> Tasks
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <TaskList spaceId={currentId} limit={8} />
-            </CardContent>
-          </Card>
-        </section>
 
         <section aria-labelledby="notes-heading">
           <Card>
@@ -330,6 +312,45 @@ export function Dashboard() {
         </DrawerContent>
       </Drawer>
 
+      <Drawer open={walletOpen} onOpenChange={setWalletOpen}>
+        <DrawerContent aria-label="Accounts wallet">
+          <DrawerHeader>
+            <DrawerTitle>Accounts</DrawerTitle>
+            <DrawerDescription>
+              {accounts.length} {accounts.length === 1 ? "account" : "accounts"} in this space. Tap a card to expand.
+            </DrawerDescription>
+          </DrawerHeader>
+          <div className="flex flex-col gap-4 overflow-y-auto px-4 pb-6 pt-2">
+            <AccountCardDeck
+              accounts={accounts}
+              variant="stack"
+              onSelect={(acc) => {
+                setWalletOpen(false)
+                setSelectedAccount(acc)
+              }}
+            />
+            <div className="flex gap-2">
+              {accounts.length > 1 && (
+                <Link
+                  href="/settings/space/accounts?reorder=1"
+                  onClick={() => setWalletOpen(false)}
+                  className="inline-flex h-11 flex-1 items-center justify-center gap-1.5 rounded-xl glass-surface text-sm font-medium text-foreground transition-colors hover:bg-foreground/[0.06]"
+                >
+                  <ArrowUpDown className="h-4 w-4" aria-hidden="true" /> Reorder
+                </Link>
+              )}
+              <Link
+                href="/settings/space/accounts"
+                onClick={() => setWalletOpen(false)}
+                className="inline-flex h-11 flex-1 items-center justify-center gap-1.5 rounded-xl glass-surface text-sm font-medium text-foreground transition-colors hover:bg-foreground/[0.06]"
+              >
+                Manage Accounts <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
+              </Link>
+            </div>
+          </div>
+        </DrawerContent>
+      </Drawer>
+
       <AccountDetail
         account={selectedAccount}
         open={selectedAccount !== null}
@@ -341,10 +362,4 @@ export function Dashboard() {
       <UserMenu open={userMenuOpen} onOpenChange={setUserMenuOpen} currentSpaceId={currentId} />
     </div>
   )
-}
-
-function formatBalance(balance: number): string {
-  const abs = Math.abs(balance)
-  const formatted = "Rp" + abs.toLocaleString("id-ID")
-  return balance < 0 ? `-${formatted}` : formatted
 }
