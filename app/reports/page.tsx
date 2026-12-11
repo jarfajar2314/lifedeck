@@ -1,14 +1,13 @@
 "use client"
 
 import { useState, useMemo } from "react"
-import { useRouter } from "next/navigation"
 import { useAuth } from "@/components/auth-provider"
 import { useTransactions, useAccounts, useCategories } from "@/hooks/use-db"
 import { useSpaces } from "@/hooks/use-spaces"
 import { OfflineIndicator } from "@/components/offline-indicator"
-import { ArrowLeft, Loader2 } from "lucide-react"
-import { SpaceSelector } from "@/components/space-selector"
-import { LifeDeckLogo } from "@/components/lifedeck-logo"
+import { Loader2 } from "lucide-react"
+import { AppHeader } from "@/components/app-header"
+import { UserMenu } from "@/components/user-menu"
 import { PeriodToggle } from "@/components/reports/period-toggle"
 import { SummaryCards } from "@/components/reports/summary-cards"
 import { SpendingBarChart } from "@/components/reports/spending-bar-chart"
@@ -23,12 +22,12 @@ import {
 } from "@/lib/report-utils"
 
 export default function ReportsPage() {
-  const router = useRouter()
   const { user, isPending } = useAuth()
   const { spaces, currentId, setCurrentId, createSpace, joinSpace, regenerateInviteCode } =
     useSpaces(user?.id)
 
   const [period, setPeriod] = useState<"month" | "week">("month")
+  const [userMenuOpen, setUserMenuOpen] = useState(false)
 
   const { items: transactions, loading: txLoading } = useTransactions(currentId)
   const { items: accounts } = useAccounts(currentId)
@@ -73,28 +72,17 @@ export default function ReportsPage() {
     <div className="flex min-h-dvh flex-col pb-24">
       <OfflineIndicator />
 
-      <header className="sticky top-0 z-30 border-b border-border bg-background/80 backdrop-blur-xl">
-        <div className="mx-auto flex max-w-2xl items-center justify-between px-4 py-3">
-          <div className="flex items-center gap-3">
-            <button
-              onClick={() => router.back()}
-              className="flex h-12 w-12 items-center justify-center rounded-full transition-colors hover:bg-secondary/50"
-              aria-label="Back"
-            >
-              <ArrowLeft className="h-5 w-5" />
-            </button>
-            <LifeDeckLogo />
-            <SpaceSelector
-              spaces={spaces}
-              currentId={currentId}
-              onSwitch={setCurrentId}
-              onCreateSpace={createSpace}
-              onJoinSpace={joinSpace}
-              onRegenerateCode={regenerateInviteCode}
-            />
-          </div>
-        </div>
-      </header>
+      <AppHeader
+        spaces={spaces}
+        currentId={currentId}
+        onSwitch={setCurrentId}
+        onCreateSpace={createSpace}
+        onJoinSpace={joinSpace}
+        onRegenerateCode={regenerateInviteCode}
+        userName={user?.name}
+        onOpenUserMenu={() => setUserMenuOpen(true)}
+        showBack
+      />
 
       <main id="main-content" className="mx-auto flex w-full max-w-2xl flex-1 flex-col gap-4 px-4 py-4">
         <div className="flex items-center justify-between">
@@ -113,6 +101,8 @@ export default function ReportsPage() {
 
         <AccountSummary data={accountData} accounts={accounts} />
       </main>
+
+      <UserMenu open={userMenuOpen} onOpenChange={setUserMenuOpen} currentSpaceId={currentId} />
     </div>
   )
 }

@@ -12,11 +12,9 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Badge } from "@/components/ui/badge"
 import Link from "next/link"
-import { ArrowLeft, Receipt, Filter, Loader2, BarChart2, X } from "lucide-react"
-import { Avatar, AvatarFallback } from "@/components/ui/avatar"
-import { SpaceSelector } from "@/components/space-selector"
+import { Receipt, Filter, Loader2, BarChart2, X } from "lucide-react"
+import { AppHeader } from "@/components/app-header"
 import { UserMenu } from "@/components/user-menu"
-import { LifeDeckLogo } from "@/components/lifedeck-logo"
 import { AccountBadge } from "@/components/account-badge"
 import { CategoryBadge } from "@/components/category-badge"
 import { type DateRange, getPresetRange, matchingPreset, encodeRange, decodeRange, formatRangeLabel } from "@/lib/date-filter"
@@ -109,44 +107,20 @@ function TransactionsPageContent() {
       <OfflineIndicator />
 
       <div className="sticky top-0 z-30">
-        <header className="border-b border-border bg-background/80 backdrop-blur-xl">
-          <div className="mx-auto flex max-w-2xl items-center justify-between px-4 py-3">
-            <div className="flex items-center gap-3">
-              <button
-                onClick={() => router.back()}
-                className="flex h-12 w-12 items-center justify-center rounded-full transition-colors hover:bg-secondary/50"
-                aria-label="Back"
-              >
-                <ArrowLeft className="h-5 w-5" />
-              </button>
-              <LifeDeckLogo />
-              <SpaceSelector
-                spaces={spaces}
-                currentId={currentId}
-                onSwitch={setCurrentId}
-                onCreateSpace={createSpace}
-                onJoinSpace={joinSpace}
-                onRegenerateCode={regenerateInviteCode}
-              />
-            </div>
-            <div className="flex items-center gap-2">
-              <button
-                onClick={() => setUserMenuOpen(true)}
-                className="flex items-center justify-center rounded-full transition-colors hover:bg-secondary/50"
-                aria-label="Open settings"
-                style={{ width: 48, height: 48 }}
-              >
-                <Avatar size="sm">
-                  <AvatarFallback className="text-foreground font-bold text-sm">
-                    {user?.name?.charAt(0)?.toUpperCase() || "U"}
-                  </AvatarFallback>
-                </Avatar>
-              </button>
-            </div>
-          </div>
-        </header>
+        <AppHeader
+          spaces={spaces}
+          currentId={currentId}
+          onSwitch={setCurrentId}
+          onCreateSpace={createSpace}
+          onJoinSpace={joinSpace}
+          onRegenerateCode={regenerateInviteCode}
+          userName={user?.name}
+          onOpenUserMenu={() => setUserMenuOpen(true)}
+          showBack
+          sticky={false}
+        />
 
-        <div className="border-b border-border bg-background/80 px-4 py-2.5 backdrop-blur-xl">
+        <div className="glass-surface border-x-0 border-t-0 border-b border-border/60 px-4 py-2.5">
           <div className="mx-auto flex max-w-2xl flex-col gap-2">
             <div className="flex items-center gap-2 overflow-x-auto">
               <Filter className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />

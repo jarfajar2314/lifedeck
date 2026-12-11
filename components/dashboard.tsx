@@ -2,7 +2,7 @@
 
 import { useCallback, useState, useMemo } from "react"
 import Link from "next/link"
-import { SpaceSelector } from "@/components/space-selector"
+import { AppHeader } from "@/components/app-header"
 import { TransactionList } from "@/components/transaction-list"
 import { TaskList } from "@/components/task-list"
 import { NoteList } from "@/components/note-list"
@@ -18,14 +18,12 @@ import { useTransactions, useTasks, useNotes, useAccounts, useCategories, useCat
 import { useSpaces } from "@/hooks/use-spaces"
 import { useRealtime } from "@/hooks/use-realtime"
 import { haptics } from "@/lib/haptics"
-import { Avatar, AvatarFallback } from "@/components/ui/avatar"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Wallet, CreditCard, ListChecks, StickyNote, Plus, ArrowUpRight } from "lucide-react"
 import { toast } from "sonner"
 import { uid } from "@/lib/uid"
 import * as store from "@/lib/data-store"
 import { matchCategory } from "@/lib/categories"
-import { LifeDeckLogo } from "@/components/lifedeck-logo"
 import type { Account } from "@/lib/db"
 
 export function Dashboard() {
@@ -184,36 +182,17 @@ export function Dashboard() {
 
       <OfflineIndicator />
 
-      <header className="sticky top-0 z-30 border-b border-border bg-background/80 backdrop-blur-xl">
-        <div className="mx-auto flex max-w-2xl items-center justify-between px-4 py-3">
-          <div className="flex items-center gap-3">
-            <LifeDeckLogo />
-            <SpaceSelector
-              spaces={spaces}
-              currentId={currentId}
-              onSwitch={setCurrentId}
-              onCreateSpace={createSpace}
-              onJoinSpace={joinSpace}
-              onRegenerateCode={regenerateInviteCode}
-            />
-          </div>
-          <div className="flex items-center gap-2">
-            <button
-              onClick={() => setUserMenuOpen(true)}
-              className="flex items-center justify-center rounded-full transition-colors hover:bg-secondary/50"
-              aria-label="Open settings"
-              title="Settings"
-              style={{ width: 48, height: 48 }}
-            >
-              <Avatar size="sm">
-                <AvatarFallback className="text-foreground font-bold text-sm">
-                  {user?.name?.charAt(0)?.toUpperCase() || "U"}
-                </AvatarFallback>
-              </Avatar>
-            </button>
-          </div>
-        </div>
-      </header>
+      <AppHeader
+        spaces={spaces}
+        currentId={currentId}
+        onSwitch={setCurrentId}
+        onCreateSpace={createSpace}
+        onJoinSpace={joinSpace}
+        onRegenerateCode={regenerateInviteCode}
+        userName={user?.name}
+        onOpenUserMenu={() => setUserMenuOpen(true)}
+        showReportsLink
+      />
 
       <main id="main-content" className="mx-auto flex w-full max-w-2xl flex-1 flex-col gap-4 px-4 py-4">
         <section aria-labelledby="money-heading">

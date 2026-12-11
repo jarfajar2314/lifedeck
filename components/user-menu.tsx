@@ -1,16 +1,16 @@
 "use client"
 
-import { useState } from "react"
 import { Drawer, DrawerContent, DrawerHeader, DrawerTitle, DrawerDescription } from "@/components/ui/drawer"
 import { Button } from "@/components/ui/button"
 import { Separator } from "@/components/ui/separator"
 import { Avatar, AvatarFallback } from "@/components/ui/avatar"
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from "@/components/ui/select"
+import { Switch } from "@/components/ui/switch"
 import { useAuth } from "@/components/auth-provider"
 import { useTheme } from "@/components/theme-provider"
 import { useProfile, updateProfile } from "@/hooks/use-db"
 import { toast } from "sonner"
-import { LogOut, Palette, Moon, Sun, DollarSign, User, Settings, ExternalLink, BarChart2 } from "lucide-react"
+import { LogOut, Palette, Moon, Sun, DollarSign, User, Settings, ChevronRight, BarChart2 } from "lucide-react"
 import { cn } from "@/lib/utils"
 import Link from "next/link"
 
@@ -38,7 +38,7 @@ const predefinedLabels: Record<string, string> = {
 
 export function UserMenu({ open, onOpenChange, currentSpaceId }: UserMenuProps) {
   const { user, signOut } = useAuth()
-  const { themeKey, isPredefined, setTheme } = useTheme()
+  const { themeKey, isPredefined, liteGlass, setTheme, setLiteGlass } = useTheme()
   const profile = useProfile(user?.id)
 
   async function handleCurrencyChange(newCurrency: string | null) {
@@ -91,7 +91,7 @@ export function UserMenu({ open, onOpenChange, currentSpaceId }: UserMenuProps) 
             >
               <BarChart2 className="h-4 w-4 text-muted-foreground" />
               Reports & Analytics
-              <ExternalLink className="h-3.5 w-3.5 ml-auto text-muted-foreground" />
+              <ChevronRight className="h-3.5 w-3.5 ml-auto text-muted-foreground" />
             </Link>
             <Link
               href="/settings/user"
@@ -100,7 +100,7 @@ export function UserMenu({ open, onOpenChange, currentSpaceId }: UserMenuProps) 
             >
               <User className="h-4 w-4 text-muted-foreground" />
               User Settings
-              <ExternalLink className="h-3.5 w-3.5 ml-auto text-muted-foreground" />
+              <ChevronRight className="h-3.5 w-3.5 ml-auto text-muted-foreground" />
             </Link>
             <Link
               href="/settings/space"
@@ -109,7 +109,7 @@ export function UserMenu({ open, onOpenChange, currentSpaceId }: UserMenuProps) 
             >
               <Settings className="h-4 w-4 text-muted-foreground" />
               Space Settings
-              <ExternalLink className="h-3.5 w-3.5 ml-auto text-muted-foreground" />
+              <ChevronRight className="h-3.5 w-3.5 ml-auto text-muted-foreground" />
             </Link>
           </section>
 
@@ -188,6 +188,21 @@ export function UserMenu({ open, onOpenChange, currentSpaceId }: UserMenuProps) 
                 </div>
               </div>
             )}
+
+            <div className="flex items-center justify-between pt-1 min-h-11">
+              <div>
+                <p className="text-sm font-medium">Lite Glass</p>
+                <p className="text-xs text-muted-foreground">Reduce blur for better battery & speed</p>
+              </div>
+              <Switch
+                checked={liteGlass}
+                onCheckedChange={(checked) => {
+                  setLiteGlass(checked)
+                  toast(checked ? "Lite Glass enabled" : "Lite Glass disabled")
+                }}
+                aria-label="Toggle Lite Glass mode"
+              />
+            </div>
           </section>
 
           <Separator />

@@ -224,6 +224,20 @@
   }
 }
 
+html.lite-glass body::before {
+  display: none;
+}
+html.lite-glass .glass-surface {
+  background-color: var(--card);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+html.lite-glass .glass-floating {
+  background-color: var(--popover);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
 @media (prefers-reduced-transparency: reduce) {
   body::before {
     display: none;
