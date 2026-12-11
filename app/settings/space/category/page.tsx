@@ -283,19 +283,21 @@ export default function CategoryPage() {
                       <div>
                         <span className="text-sm font-medium">{cat.name}</span>
                         {(keywordMap.get(cat.id)?.length ?? 0) > 0 && (
-                          <span className="ml-2 text-xs text-muted-foreground">({keywordMap.get(cat.id)!.length} keywords)</span>
+                          <span className="ml-2 text-xs text-muted-foreground">({keywordMap.get(cat.id)!.length} {keywordMap.get(cat.id)!.length === 1 ? "keyword" : "keywords"})</span>
                         )}
                       </div>
                     </div>
                     <div className="flex items-center gap-1">
                       <button
                         onClick={() => startEdit(cat)}
+                        aria-label={`Edit ${cat.name}`}
                         className="flex h-12 w-12 items-center justify-center rounded-lg text-muted-foreground hover:bg-secondary transition-colors"
                       >
                         <Pencil className="h-4 w-4" />
                       </button>
                       <button
                         onClick={() => setConfirmDelete(cat)}
+                        aria-label={`Delete ${cat.name}`}
                         className="flex h-12 w-12 items-center justify-center rounded-lg text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors"
                       >
                         <Trash2 className="h-4 w-4" />
@@ -351,7 +353,7 @@ export default function CategoryPage() {
                 {keywordList.map((kw) => (
                   <span key={kw} className="inline-flex items-center gap-1 rounded-full bg-secondary px-2.5 py-1 text-xs">
                     {kw}
-                    <button onClick={() => removeKeyword(kw)} disabled={savingEdit} className="hover:text-destructive"><X className="h-3 w-3" /></button>
+                    <button onClick={() => removeKeyword(kw)} aria-label={`Remove keyword ${kw}`} disabled={savingEdit} className="hover:text-destructive"><X className="h-3 w-3" /></button>
                   </span>
                 ))}
               </div>

@@ -333,7 +333,7 @@ export function TransactionList({ spaceId, limit, accounts, categories, accountF
                       </div>
                     </div>
                     <span className={cn(
-                      "text-sm font-semibold tabular-nums",
+                      "shrink-0 whitespace-nowrap text-sm font-semibold tabular-nums",
                       inflow ? "text-success" : "text-destructive"
                     )}>
                       {formatCurrency(inflow ? tx.amount : -tx.amount, currency, { signed: inflow })}

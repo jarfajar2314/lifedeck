@@ -242,7 +242,7 @@ export function AccountDetail({ account, open, onOpenChange, accounts, spaceId }
                         </span>
                         <span className="text-sm">{tx.note || "Untitled"}</span>
                       </div>
-                      <span className={cn("text-sm font-semibold tabular-nums", inflow ? "text-success" : "text-destructive")}>
+                      <span className={cn("shrink-0 whitespace-nowrap text-sm font-semibold tabular-nums", inflow ? "text-success" : "text-destructive")}>
                         {formatCurrency(inflow ? tx.amount : -tx.amount, currency, { signed: inflow })}
                       </span>
                     </div>

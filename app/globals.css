@@ -204,6 +204,18 @@
   }
   html {
     @apply font-sans;
+    -webkit-tap-highlight-color: transparent;
+    scrollbar-width: none;
+  }
+  html::-webkit-scrollbar,
+  *::-webkit-scrollbar {
+    display: none;
+  }
+  * {
+    scrollbar-width: none;
+  }
+  body {
+    overflow-x: hidden;
   }
 }
 

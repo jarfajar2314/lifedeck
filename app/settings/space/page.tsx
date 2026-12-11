@@ -179,13 +179,13 @@ export default function SpaceSettingsPage() {
               {editingName ? (
                 <div className="flex items-center gap-2">
                   <Input value={nameInput} onChange={(e) => setNameInput(e.target.value)} className="h-9 text-sm flex-1" autoFocus onKeyDown={(e) => { if (e.key === "Enter") handleRename() }} />
-                  <button onClick={handleRename} className="flex h-12 w-12 items-center justify-center rounded-lg text-success hover:bg-secondary"><Check className="h-4 w-4" /></button>
-                  <button onClick={() => setEditingName(false)} className="flex h-12 w-12 items-center justify-center rounded-lg text-muted-foreground hover:bg-secondary"><X className="h-4 w-4" /></button>
+                  <button onClick={handleRename} aria-label="Save space name" className="flex h-12 w-12 items-center justify-center rounded-lg text-success hover:bg-secondary"><Check className="h-4 w-4" /></button>
+                  <button onClick={() => setEditingName(false)} aria-label="Cancel rename" className="flex h-12 w-12 items-center justify-center rounded-lg text-muted-foreground hover:bg-secondary"><X className="h-4 w-4" /></button>
                 </div>
               ) : (
                 <div className="flex items-center justify-between rounded-xl bg-secondary/50 px-3 py-2">
                   <span className="text-sm font-medium">{currentSpace?.name}</span>
-                  <button onClick={() => { setNameInput(currentSpace?.name || ""); setEditingName(true) }} className="flex h-12 w-12 items-center justify-center rounded-lg text-muted-foreground hover:bg-secondary transition-colors">
+                  <button onClick={() => { setNameInput(currentSpace?.name || ""); setEditingName(true) }} aria-label="Rename space" className="flex h-12 w-12 items-center justify-center rounded-lg text-muted-foreground hover:bg-secondary transition-colors">
                     <Pencil className="h-4 w-4" />
                   </button>
                 </div>
@@ -231,6 +231,7 @@ export default function SpaceSettingsPage() {
                     </div>
                     <button
                       onClick={() => { toast(`Delete "${a.name}"?`, { action: { label: "Delete", onClick: () => handleDeleteAccount(a.id, a.name) } }) }}
+                      aria-label={`Delete account ${a.name}`}
                       className="flex h-12 w-12 items-center justify-center rounded-lg text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors"
                     >
                       <Trash2 className="h-4 w-4" />
