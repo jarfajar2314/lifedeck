@@ -26,6 +26,23 @@ export function getCurrencySymbol(currency = "IDR"): string {
   return CURRENCY_SYMBOLS[currency.toUpperCase()] ?? `${currency.toUpperCase()} `
 }
 
+export function isZeroDecimalCurrency(currency = "IDR"): boolean {
+  return ZERO_DECIMAL_CURRENCIES.has(currency.toUpperCase())
+}
+
+export function formatKeypadDisplay(raw: string, currency = "IDR"): string {
+  if (!raw) return "0"
+  const code = currency.toUpperCase()
+  const locale = CURRENCY_LOCALES[code] ?? "en-US"
+  const [intPart, decPart] = raw.split(".")
+  const n = Number(intPart || "0")
+  const formattedInt = Number.isFinite(n) ? n.toLocaleString(locale) : "0"
+  if (raw.includes(".")) {
+    return `${formattedInt}.${decPart ?? ""}`
+  }
+  return formattedInt
+}
+
 export function formatCurrency(
   amount: number,
   currency = "IDR",
