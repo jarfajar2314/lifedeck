@@ -1,7 +1,7 @@
 "use client"
 
 import { useState } from "react"
-import { motion } from "framer-motion"
+import { AnimatePresence, motion } from "framer-motion"
 import { ArrowUpRight, Pencil, Trash2 } from "lucide-react"
 import { AccountBadge, AccountIcon } from "@/components/account-badge"
 import { Button } from "@/components/ui/button"
@@ -20,6 +20,13 @@ type AccountCardDeckProps = {
   onDelete?: (account: Account) => void
 }
 
+const CARD_HEIGHT = 204
+const STACK_PEEK = 54
+const DOCKED_PEEK = 48
+const DOCKED_GAP = 16
+const DOCKED_TAIL = 24
+const WALLET_SPRING = { type: "spring" as const, stiffness: 320, damping: 30, mass: 0.85 }
+
 export function AccountCardDeck({
   accounts,
   variant,
@@ -29,9 +36,7 @@ export function AccountCardDeck({
   onDelete,
 }: AccountCardDeckProps) {
   const currency = useCurrency()
-  const [expandedId, setExpandedId] = useState<string | null>(
-    () => accounts[accounts.length - 1]?.id ?? null
-  )
+  const [focusedId, setFocusedId] = useState<string | null>(null)
 
   if (accounts.length === 0) return null
 
@@ -119,53 +124,98 @@ export function AccountCardDeck({
     )
   }
 
-  const activeId =
-    expandedId && accounts.some((a) => a.id === expandedId)
-      ? expandedId
-      : accounts[accounts.length - 1]?.id ?? null
+  const activeFocusedId =
+    focusedId && accounts.some((a) => a.id === focusedId) ? focusedId : null
+  const otherAccounts = activeFocusedId
+    ? accounts.filter((a) => a.id !== activeFocusedId)
+    : []
+
+  const containerHeight =
+    accounts.length <= 1
+      ? CARD_HEIGHT
+      : activeFocusedId
+        ? CARD_HEIGHT + DOCKED_GAP + otherAccounts.length * DOCKED_PEEK + DOCKED_TAIL
+        : (accounts.length - 1) * STACK_PEEK + CARD_HEIGHT
 
   return (
-    <div className="flex flex-col pt-1" role="list" aria-label="Account wallet deck">
+    <motion.div
+      role="list"
+      aria-label="Account wallet deck"
+      className="relative w-full overflow-hidden rounded-2xl"
+      animate={{ height: containerHeight }}
+      transition={WALLET_SPRING}
+    >
       {accounts.map((acc, idx) => {
         const color = acc.color || "#6B7280"
         const cardPreset = resolveAccountCard(acc)
-        const isLast = idx === accounts.length - 1
-        const isExpanded = activeId === acc.id || isLast
-        const prevAcc = idx > 0 ? accounts[idx - 1] : null
-        const prevExpanded = prevAcc ? activeId === prevAcc.id : false
+
+        let y = 0
+        let scale = 1
+        let zIndex = idx + 1
+        let isShowingFull = idx === accounts.length - 1
+
+        if (accounts.length <= 1) {
+          y = 0
+          scale = 1
+          zIndex = 1
+          isShowingFull = true
+        } else if (activeFocusedId) {
+          if (acc.id === activeFocusedId) {
+            y = 0
+            scale = 1
+            zIndex = accounts.length + 10
+            isShowingFull = true
+          } else {
+            const otherIdx = otherAccounts.findIndex((a) => a.id === acc.id)
+            y = CARD_HEIGHT + DOCKED_GAP + otherIdx * DOCKED_PEEK
+            scale = Math.max(0.92, 0.97 - (otherAccounts.length - 1 - otherIdx) * 0.015)
+            zIndex = otherIdx + 1
+            isShowingFull = false
+          }
+        } else {
+          y = idx * STACK_PEEK
+          scale = Math.max(0.92, 1 - (accounts.length - 1 - idx) * 0.015)
+          zIndex = idx + 1
+          isShowingFull = idx === accounts.length - 1
+        }
+
+        const handleToggleFocus = () => {
+          if (accounts.length <= 1) return
+          setFocusedId((prev) => (prev === acc.id ? null : acc.id))
+        }
 
         return (
           <motion.div
             key={acc.id}
-            layout
-            transition={{ type: "spring", stiffness: 380, damping: 32 }}
-            onClick={() => setExpandedId(acc.id === expandedId ? null : acc.id)}
             role="listitem"
             tabIndex={0}
+            animate={{ y, scale }}
+            whileTap={{ scale: scale * 0.985 }}
+            transition={WALLET_SPRING}
+            onClick={handleToggleFocus}
             onKeyDown={(e) => {
               if (e.key === "Enter" || e.key === " ") {
                 e.preventDefault()
-                setExpandedId(acc.id === expandedId ? null : acc.id)
+                handleToggleFocus()
               }
             }}
             className={cn(
-              "relative cursor-pointer overflow-hidden rounded-2xl p-4 shadow-lg outline-none focus-visible:ring-2 focus-visible:ring-ring",
+              "absolute inset-x-0 top-0 flex cursor-pointer flex-col justify-between overflow-hidden rounded-2xl p-4 shadow-[0_-6px_20px_rgba(0,0,0,0.32)] outline-none focus-visible:ring-2 focus-visible:ring-ring",
               cardPreset
-                ? cn(
-                    "flex flex-col justify-between ring-1 ring-white/15",
-                    isExpanded ? "min-h-[176px]" : "min-h-[84px]"
-                  )
-                : "glass-floating",
-              idx > 0 && (prevExpanded ? "mt-3" : "-mt-10")
+                ? "ring-1 ring-white/15"
+                : "border bg-card/95 backdrop-blur-xl"
             )}
-            style={
-              cardPreset
-                ? undefined
+            style={{
+              height: CARD_HEIGHT,
+              zIndex,
+              transformOrigin: "top center",
+              ...(cardPreset
+                ? {}
                 : {
-                    backgroundImage: `linear-gradient(135deg, ${color}38 0%, ${color}12 55%, transparent 100%)`,
-                    borderColor: `${color}45`,
-                  }
-            }
+                    backgroundImage: `linear-gradient(135deg, ${color}42 0%, ${color}18 55%, transparent 100%)`,
+                    borderColor: `${color}55`,
+                  }),
+            }}
           >
             {cardPreset ? (
               <>
@@ -173,10 +223,10 @@ export function AccountCardDeck({
                   src={cardPreset.image}
                   alt=""
                   aria-hidden="true"
-                  className="pointer-events-none absolute inset-0 h-full w-full object-cover"
+                  className="pointer-events-none absolute inset-0 h-full w-full object-cover object-center"
                 />
                 <div
-                  className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/85 via-black/30 to-black/55"
+                  className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-black/50"
                   aria-hidden="true"
                 />
               </>
@@ -199,89 +249,103 @@ export function AccountCardDeck({
               ) : (
                 <AccountBadge account={acc} size="md" />
               )}
-              <span
-                className={cn(
-                  "rounded-full px-3 py-1 text-xs font-bold tabular-nums",
-                  cardPreset
-                    ? "bg-black/50 text-white backdrop-blur-md ring-1 ring-white/15"
-                    : "bg-background/80 text-foreground ring-1 ring-border/60"
+
+              <AnimatePresence initial={false}>
+                {!isShowingFull && (
+                  <motion.span
+                    key="peek-balance"
+                    initial={{ opacity: 0, scale: 0.94 }}
+                    animate={{ opacity: 1, scale: 1 }}
+                    exit={{ opacity: 0, scale: 0.94 }}
+                    transition={{ duration: 0.14 }}
+                    className={cn(
+                      "rounded-full px-3 py-1 text-xs font-bold tabular-nums",
+                      cardPreset
+                        ? "bg-black/50 text-white backdrop-blur-md ring-1 ring-white/15"
+                        : "bg-background/85 text-foreground ring-1 ring-border/60"
+                    )}
+                  >
+                    {formatCurrency(acc.balance, currency)}
+                  </motion.span>
                 )}
-              >
-                {formatCurrency(acc.balance, currency)}
-              </span>
+              </AnimatePresence>
             </div>
 
-            {isExpanded && (
-              <motion.div
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                transition={{ duration: 0.16 }}
-                className="relative z-10 mt-4 flex items-end justify-between gap-2"
-              >
-                <p
-                  className={cn(
-                    "text-2xl font-bold tabular-nums",
-                    cardPreset ? "text-white drop-shadow-sm" : "text-foreground"
-                  )}
+            <AnimatePresence initial={false}>
+              {isShowingFull && (
+                <motion.div
+                  key="full-footer"
+                  initial={{ opacity: 0, y: 8 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: 6 }}
+                  transition={{ duration: 0.16 }}
+                  className="relative z-10 flex items-end justify-between gap-2"
                 >
-                  {formatCurrency(acc.balance, currency)}
-                </p>
-                <div className="flex items-center gap-1">
-                  {onSelect && (
-                    <Button
-                      type="button"
-                      variant={cardPreset ? "ghost" : "glass"}
-                      size="sm"
-                      className={cn(
-                        cardPreset &&
-                          "border border-white/15 bg-black/45 text-white backdrop-blur-md hover:bg-black/65 hover:text-white"
-                      )}
-                      onClick={(e) => {
-                        e.stopPropagation()
-                        onSelect(acc)
-                      }}
-                    >
-                      Details <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
-                    </Button>
-                  )}
-                  {onEdit && (
-                    <Button
-                      type="button"
-                      variant={cardPreset ? "ghost" : "glass"}
-                      size="icon-sm"
-                      className={cn(
-                        cardPreset &&
-                          "border border-white/15 bg-black/45 text-white backdrop-blur-md hover:bg-black/65 hover:text-white"
-                      )}
-                      onClick={(e) => {
-                        e.stopPropagation()
-                        onEdit(acc)
-                      }}
-                      aria-label={`Edit ${acc.name}`}
-                    >
-                      <Pencil className="h-4 w-4" aria-hidden="true" />
-                    </Button>
-                  )}
-                  {onDelete && (
-                    <Button
-                      type="button"
-                      variant="destructive"
-                      size="icon-sm"
-                      onClick={(e) => {
-                        e.stopPropagation()
-                        onDelete(acc)
-                      }}
-                      aria-label={`Delete ${acc.name}`}
-                    >
-                      <Trash2 className="h-4 w-4" aria-hidden="true" />
-                    </Button>
-                  )}
-                </div>
-              </motion.div>
-            )}
+                  <p
+                    className={cn(
+                      "text-2xl font-bold tabular-nums",
+                      cardPreset ? "text-white drop-shadow-sm" : "text-foreground"
+                    )}
+                  >
+                    {formatCurrency(acc.balance, currency)}
+                  </p>
+                  <div className="flex items-center gap-1">
+                    {onSelect && (
+                      <Button
+                        type="button"
+                        variant={cardPreset ? "ghost" : "glass"}
+                        size="sm"
+                        className={cn(
+                          cardPreset &&
+                            "border border-white/15 bg-black/45 text-white backdrop-blur-md hover:bg-black/65 hover:text-white"
+                        )}
+                        onClick={(e) => {
+                          e.stopPropagation()
+                          onSelect(acc)
+                        }}
+                      >
+                        Details <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+                      </Button>
+                    )}
+                    {onEdit && (
+                      <Button
+                        type="button"
+                        variant={cardPreset ? "ghost" : "glass"}
+                        size="icon-sm"
+                        className={cn(
+                          cardPreset &&
+                            "border border-white/15 bg-black/45 text-white backdrop-blur-md hover:bg-black/65 hover:text-white"
+                        )}
+                        onClick={(e) => {
+                          e.stopPropagation()
+                          onEdit(acc)
+                        }}
+                        aria-label={`Edit ${acc.name}`}
+                      >
+                        <Pencil className="h-4 w-4" aria-hidden="true" />
+                      </Button>
+                    )}
+                    {onDelete && (
+                      <Button
+                        type="button"
+                        variant="destructive"
+                        size="icon-sm"
+                        onClick={(e) => {
+                          e.stopPropagation()
+                          onDelete(acc)
+                        }}
+                        aria-label={`Delete ${acc.name}`}
+                      >
+                        <Trash2 className="h-4 w-4" aria-hidden="true" />
+                      </Button>
+                    )}
+                  </div>
+                </motion.div>
+              )}
+            </AnimatePresence>
           </motion.div>
         )
       })}
-    </div>
+    </motion.div>
   )
 }
