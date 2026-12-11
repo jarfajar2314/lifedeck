@@ -8,6 +8,7 @@ import { OfflineIndicator } from "@/components/offline-indicator"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
+import { PasswordInput } from "@/components/password-input"
 import { Separator } from "@/components/ui/separator"
 import { Avatar, AvatarFallback } from "@/components/ui/avatar"
 import { ArrowLeft, User, Lock, Camera, LogOut, Check, X, Loader2 } from "lucide-react"
@@ -87,17 +88,13 @@ export default function UserSettingsPage() {
     <div className="flex min-h-dvh flex-col pb-24">
       <OfflineIndicator />
 
-      <header className="sticky top-0 z-30 border-b border-border bg-background/80 backdrop-blur-xl">
-        <div className="mx-auto flex max-w-2xl items-center justify-between px-4 py-3">
-          <div className="flex items-center gap-3">
-            <button
-              onClick={() => router.back()}
-              className="flex h-12 w-12 items-center justify-center rounded-full transition-colors hover:bg-secondary/50"
-              aria-label="Back"
-            >
-              <ArrowLeft className="h-5 w-5" />
-            </button>
-            <LifeDeckLogo />
+      <header className="sticky top-0 z-30 bg-gradient-to-b from-background/85 via-background/45 to-transparent pb-2 pt-[max(0.625rem,env(safe-area-inset-top))]">
+        <div className="mx-auto flex max-w-2xl items-center px-4">
+          <div className="flex items-center gap-1 rounded-full glass-floating p-1">
+            <Button type="button" variant="ghost" size="icon-sm" onClick={() => router.back()} className="rounded-full" aria-label="Back">
+              <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+            </Button>
+            <div className="pr-3 pl-1"><LifeDeckLogo /></div>
           </div>
         </div>
       </header>
@@ -127,15 +124,15 @@ export default function UserSettingsPage() {
                 <Input
                   value={displayName}
                   onChange={(e) => { setDisplayName(e.target.value); setNameDirty(true) }}
-                  className="h-9 text-sm flex-1"
+                  className="flex-1"
                   placeholder="Your display name"
                 />
                 {nameDirty && (
                   <>
-                    <button onClick={handleSaveName} disabled={savingName} className="flex h-12 w-12 items-center justify-center rounded-lg text-success hover:bg-secondary">
+                    <button onClick={handleSaveName} disabled={savingName} aria-label="Save display name" className="flex h-12 w-12 items-center justify-center rounded-lg text-success hover:bg-secondary">
                       <Check className="h-4 w-4" />
                     </button>
-                    <button onClick={() => { setDisplayName(user?.name || ""); setNameDirty(false) }} className="flex h-12 w-12 items-center justify-center rounded-lg text-muted-foreground hover:bg-secondary">
+                    <button onClick={() => { setDisplayName(user?.name || ""); setNameDirty(false) }} aria-label="Cancel name change" className="flex h-12 w-12 items-center justify-center rounded-lg text-muted-foreground hover:bg-secondary">
                       <X className="h-4 w-4" />
                     </button>
                   </>
@@ -161,22 +158,22 @@ export default function UserSettingsPage() {
                 <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Change Password</p>
               </div>
               <div className="flex flex-col gap-3">
-                <Input
-                  type="password"
+                <PasswordInput
+                  
                   value={currentPassword}
                   onChange={(e) => setCurrentPassword(e.target.value)}
                   placeholder="Current password"
                   className="h-9 text-sm"
                 />
-                <Input
-                  type="password"
+                <PasswordInput
+                  
                   value={newPassword}
                   onChange={(e) => setNewPassword(e.target.value)}
                   placeholder="New password"
                   className="h-9 text-sm"
                 />
-                <Input
-                  type="password"
+                <PasswordInput
+                  
                   value={confirmPassword}
                   onChange={(e) => setConfirmPassword(e.target.value)}
                   placeholder="Confirm new password"
