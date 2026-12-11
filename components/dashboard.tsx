@@ -6,7 +6,6 @@ import { AppHeader } from "@/components/app-header"
 import { DashboardSummary } from "@/components/dashboard-summary"
 import { AccountCardDeck } from "@/components/account-card-deck"
 import { TransactionList } from "@/components/transaction-list"
-import { TaskList } from "@/components/task-list"
 import { NoteList } from "@/components/note-list"
 import { CommandBar } from "@/components/command-bar"
 import { ExpenseKeypad } from "@/components/expense-keypad"
@@ -22,7 +21,7 @@ import { useSpaces } from "@/hooks/use-spaces"
 import { useRealtime } from "@/hooks/use-realtime"
 import { haptics } from "@/lib/haptics"
 import { Skeleton } from "@/components/ui/skeleton"
-import { Wallet, CreditCard, ListChecks, StickyNote, Plus, ArrowUpRight } from "lucide-react"
+import { Wallet, CreditCard, StickyNote, Plus, ArrowUpRight } from "lucide-react"
 import { toast } from "sonner"
 import { uid } from "@/lib/uid"
 import * as store from "@/lib/data-store"
@@ -273,19 +272,6 @@ export function Dashboard() {
             </Card>
           </section>
         ) : null}
-
-        <section aria-labelledby="tasks-heading">
-          <Card>
-            <CardHeader className="pb-2">
-              <CardTitle id="tasks-heading" className="flex items-center gap-2 text-base">
-                <ListChecks className="h-4 w-4" aria-hidden="true" /> Tasks
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <TaskList spaceId={currentId} limit={8} />
-            </CardContent>
-          </Card>
-        </section>
 
         <section aria-labelledby="notes-heading">
           <Card>
