@@ -21,6 +21,7 @@ type SpaceSelectorProps = {
   onCreateSpace: (name: string) => Promise<{ id: string; inviteCode: string }>
   onJoinSpace: (code: string) => Promise<import("@/lib/db").Space | null>
   onRegenerateCode: (id: string) => Promise<string | undefined>
+  seamless?: boolean
 }
 
 export function SpaceSelector({
@@ -30,6 +31,7 @@ export function SpaceSelector({
   onCreateSpace,
   onJoinSpace,
   onRegenerateCode,
+  seamless = false,
 }: SpaceSelectorProps) {
   const [inviteOpen, setInviteOpen] = useState(false)
   const [createOpen, setCreateOpen] = useState(false)
@@ -39,7 +41,14 @@ export function SpaceSelector({
   return (
     <>
       <DropdownMenu>
-        <DropdownMenuTrigger className="flex min-h-10 items-center gap-2 rounded-full glass-surface px-3.5 py-1.5 text-sm font-medium transition-colors hover:bg-secondary/70 outline-none focus-visible:ring-2 focus-visible:ring-ring">
+        <DropdownMenuTrigger
+          className={cn(
+            "flex items-center gap-1.5 rounded-full text-sm font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring",
+            seamless
+              ? "h-9 px-2.5 hover:bg-foreground/[0.06]"
+              : "min-h-10 glass-surface px-3.5 py-1.5 hover:bg-secondary/70"
+          )}
+        >
           {current?.name === "Personal" ? (
             <User className="h-4 w-4" aria-hidden="true" />
           ) : (

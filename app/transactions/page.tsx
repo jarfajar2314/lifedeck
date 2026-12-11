@@ -124,8 +124,8 @@ function TransactionsPageContent() {
           sticky={false}
         />
 
-        <div className="glass-surface border-x-0 border-t-0 border-b border-border/60 px-4 py-2.5">
-          <div className="mx-auto flex max-w-2xl flex-col gap-2">
+        <div className="pointer-events-none bg-gradient-to-b from-background/45 via-background/20 to-transparent px-4 pb-2 pt-0.5">
+          <div className="pointer-events-auto mx-auto flex max-w-2xl flex-col gap-2">
             <div className="flex items-center gap-2">
               <MonthFilter range={dateRange} onChange={updateRange} className="flex-1 min-w-0" />
 
