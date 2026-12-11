@@ -39,6 +39,8 @@ export default function SpaceSettingsPage() {
   const allMembers = useSpaceMembers(currentId)
 
   const currentSpace = spaces.find((s) => s.id === currentId)
+  const personalSpaceCount = spaces.filter((s) => s.name === "Personal").length
+  const canDeleteSpace = Boolean(currentSpace) && (currentSpace?.name !== "Personal" || personalSpaceCount > 1)
   const currentMember = allMembers.find((m) => m.spaceId === currentId && m.userId === user?.id)
   const spaceMembers = allMembers.filter((m) => m.spaceId === currentId)
 
@@ -118,6 +120,8 @@ export default function SpaceSettingsPage() {
     store.invalidate(["spaces", "spaceMembers"])
     const remaining = spaces.filter((s) => s.id !== currentId)
     if (remaining[0]) setCurrentId(remaining[0].id)
+    setConfirmDelete(false)
+    setDeleteInput("")
     toast("Space deleted")
   }
 
@@ -330,7 +334,7 @@ export default function SpaceSettingsPage() {
               </div>
             </section>
 
-            {currentSpace?.name !== "Personal" && (
+            {canDeleteSpace && (
               <>
                 <Separator />
                 <section aria-label="Danger zone">
