@@ -125,7 +125,7 @@ export function ExpenseKeypad({ onAmount, onClose, accounts, categories, keyword
               className={cn(
                 "shrink-0 rounded-full px-3 py-1.5 text-xs font-medium transition-colors",
                 selectedCategoryId === cat.id
-                  ? "bg-accent-color text-white"
+                  ? "bg-accent-color text-accent-color-foreground"
                   : "bg-secondary text-secondary-foreground hover:bg-secondary/80"
               )}
               role="radio"
@@ -146,7 +146,7 @@ export function ExpenseKeypad({ onAmount, onClose, accounts, categories, keyword
               className={cn(
                 "shrink-0 rounded-full px-3 py-1.5 text-xs font-medium transition-colors",
                 selectedAccountId === account.id
-                  ? "bg-accent-color text-white"
+                  ? "bg-accent-color text-accent-color-foreground"
                   : "bg-secondary text-secondary-foreground hover:bg-secondary/80"
               )}
               role="radio"
@@ -194,7 +194,7 @@ export function ExpenseKeypad({ onAmount, onClose, accounts, categories, keyword
         <button
           onClick={handleSubmit}
           disabled={!display || isNaN(parseFloat(display))}
-          className="flex-1 rounded-xl bg-accent-color py-3 text-sm font-medium text-white disabled:opacity-40"
+          className="flex-1 rounded-xl bg-accent-color py-3 text-sm font-medium text-accent-color-foreground disabled:opacity-40"
           aria-label={display ? `Save expense of Rp${parseFloat(display).toLocaleString("id-ID")}` : "Save expense"}
         >
           Save

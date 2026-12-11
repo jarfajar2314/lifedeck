@@ -132,7 +132,7 @@ export function CommandBar({ onExpense, onIncome, onTransfer, onTask, onNote, ac
                 <button
                   type="button"
                   onClick={handleCreateAccount}
-                  className="flex items-center gap-1 rounded-lg bg-accent-color px-3 py-1.5 text-xs font-medium text-white transition-opacity hover:opacity-90"
+                  className="flex items-center gap-1 rounded-lg bg-accent-color px-3 py-1.5 text-xs font-medium text-accent-color-foreground transition-opacity hover:opacity-90"
                 >
                   <Plus className="h-3 w-3" />
                   Create &apos;{atMatch.partial}&apos;
@@ -174,7 +174,7 @@ export function CommandBar({ onExpense, onIncome, onTransfer, onTask, onNote, ac
           </div>
           <button
             onClick={handleSubmit}
-            className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-accent-color text-white transition-opacity hover:opacity-90"
+            className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-accent-color text-accent-color-foreground transition-opacity hover:opacity-90"
             aria-label="Submit command"
           >
             <SendHorizonal className="h-5 w-5" aria-hidden="true" />

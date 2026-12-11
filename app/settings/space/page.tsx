@@ -277,7 +277,7 @@ export default function SpaceSettingsPage() {
               <div className="flex flex-wrap gap-1.5">
                 <button
                   onClick={() => handleSetDefaultAccount(undefined)}
-                  className={cn("rounded-lg px-3 py-2 text-xs font-medium transition-colors", !currentMember?.defaultAccountId ? "bg-accent-color text-white shadow-sm" : "bg-secondary text-secondary-foreground hover:bg-secondary/80")}
+                  className={cn("rounded-lg px-3 py-2 text-xs font-medium transition-colors", !currentMember?.defaultAccountId ? "bg-accent-color text-accent-color-foreground shadow-sm" : "bg-secondary text-secondary-foreground hover:bg-secondary/80")}
                 >
                   None
                 </button>
@@ -285,7 +285,7 @@ export default function SpaceSettingsPage() {
                   <button
                     key={a.id}
                     onClick={() => handleSetDefaultAccount(a.id)}
-                    className={cn("rounded-lg px-3 py-2 text-xs font-medium transition-colors flex items-center gap-1.5", currentMember?.defaultAccountId === a.id ? "bg-accent-color text-white shadow-sm" : "bg-secondary text-secondary-foreground hover:bg-secondary/80")}
+                    className={cn("rounded-lg px-3 py-2 text-xs font-medium transition-colors flex items-center gap-1.5", currentMember?.defaultAccountId === a.id ? "bg-accent-color text-accent-color-foreground shadow-sm" : "bg-secondary text-secondary-foreground hover:bg-secondary/80")}
                   >
                     <AccountBadge account={a} size="sm" />
                     {a.name}

@@ -82,7 +82,7 @@ export function TaskDetail({ task, open, onOpenChange, onUpdate, onDelete }: Tas
                   onClick={() => setPriority(p)}
                   className={cn(
                     "rounded-lg px-3 py-1.5 text-xs font-medium uppercase tracking-wider transition-colors",
-                    priority === p ? "bg-accent-color text-white" : "bg-secondary text-muted-foreground/60"
+                    priority === p ? "bg-accent-color text-accent-color-foreground" : "bg-secondary text-muted-foreground/60"
                   )}
                 >
                   {p}

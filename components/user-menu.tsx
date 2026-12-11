@@ -133,7 +133,7 @@ export function UserMenu({ open, onOpenChange, currentSpaceId }: UserMenuProps) 
                       "flex items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-medium transition-colors",
                       "min-h-10",
                       !isPredefined && themeKey.startsWith(m)
-                        ? "bg-accent-color text-white shadow-sm"
+                        ? "bg-accent-color text-accent-color-foreground shadow-sm"
                         : "bg-secondary text-secondary-foreground hover:bg-secondary/80"
                     )}
                   >
@@ -154,7 +154,7 @@ export function UserMenu({ open, onOpenChange, currentSpaceId }: UserMenuProps) 
                     className={cn(
                       "rounded-lg px-3 py-2 text-xs font-medium transition-colors min-h-10",
                       isPredefined && themeKey === p
-                        ? "bg-accent-color text-white shadow-sm"
+                        ? "bg-accent-color text-accent-color-foreground shadow-sm"
                         : "bg-secondary text-secondary-foreground hover:bg-secondary/80"
                     )}
                   >
@@ -177,7 +177,7 @@ export function UserMenu({ open, onOpenChange, currentSpaceId }: UserMenuProps) 
                         className={cn(
                           "rounded-lg px-3 py-2 text-xs font-medium transition-colors min-h-10",
                           themeKey === key
-                            ? "bg-accent-color text-white shadow-sm"
+                            ? "bg-accent-color text-accent-color-foreground shadow-sm"
                             : "bg-secondary text-secondary-foreground hover:bg-secondary/80"
                         )}
                       >
