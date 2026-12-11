@@ -11,6 +11,7 @@ import { Input } from "@/components/ui/input"
 import { Plus, X, Check, Wallet, Loader2 } from "lucide-react"
 import { capitalize } from "@/lib/utils"
 import { AccountCardDeck } from "@/components/account-card-deck"
+import { AccountCardPicker } from "@/components/account-card-picker"
 import { IconBrowser } from "@/components/icon-browser"
 import { PhosphorIcon } from "@/components/phosphor-icon"
 import { AppHeader } from "@/components/app-header"
@@ -33,10 +34,13 @@ export default function AccountsPage() {
   const [addName, setAddName] = useState("")
   const [addIcon, setAddIcon] = useState("")
   const [addColor, setAddColor] = useState(COLORS[0])
+  const [addCardDesign, setAddCardDesign] = useState("")
   const [editing, setEditing] = useState<string | null>(null)
   const [editName, setEditName] = useState("")
   const [editIcon, setEditIcon] = useState("")
   const [editColor, setEditColor] = useState("")
+  const [editCardDesign, setEditCardDesign] = useState("")
+  const [editOriginalCardDesign, setEditOriginalCardDesign] = useState("")
   const [deleting, setDeleting] = useState<string | null>(null)
   const [iconBrowserFor, setIconBrowserFor] = useState<"add" | "edit" | null>(null)
 
@@ -59,10 +63,21 @@ export default function AccountsPage() {
   async function handleAdd() {
     if (!addName.trim()) return
     const id = uid()
-    await store.persist("accounts", "add", { id, spaceId: currentId, name: addName.trim(), balance: 0, icon: addIcon || undefined, color: addColor, createdAt: new Date().toISOString() })
+    const payload: Record<string, unknown> = {
+      id,
+      spaceId: currentId,
+      name: addName.trim(),
+      balance: 0,
+      icon: addIcon || undefined,
+      color: addColor,
+      createdAt: new Date().toISOString(),
+    }
+    if (addCardDesign !== "") payload.cardDesign = addCardDesign
+    await store.persist("accounts", "add", payload)
     store.invalidate(["accounts"])
     setAddName("")
     setAddIcon("")
+    setAddCardDesign("")
     setShowAdd(false)
     toast(`Account "${addName.trim()}" created`)
   }
@@ -72,11 +87,22 @@ export default function AccountsPage() {
     setEditName(acc.name)
     setEditIcon(acc.icon || "")
     setEditColor(acc.color || COLORS[0])
+    const initialCard = acc.cardDesign || ""
+    setEditCardDesign(initialCard)
+    setEditOriginalCardDesign(initialCard)
   }
 
   async function handleSaveEdit(id: string) {
     if (!editName.trim()) return
-    await store.persist("accounts", "update", { name: editName.trim(), icon: editIcon || undefined, color: editColor || undefined }, id)
+    const payload: Record<string, unknown> = {
+      name: editName.trim(),
+      icon: editIcon || undefined,
+      color: editColor || undefined,
+    }
+    if (editCardDesign !== editOriginalCardDesign) {
+      payload.cardDesign = editCardDesign || null
+    }
+    await store.persist("accounts", "update", payload, id)
     store.invalidate(["accounts"])
     setEditing(null)
     toast("Account updated")
@@ -130,7 +156,7 @@ export default function AccountsPage() {
                 <div className="flex items-center gap-2">
                   <Input value={addName} onChange={(e) => setAddName(capitalize(e.target.value))} placeholder="Account name" className="h-9 text-sm flex-1" autoFocus onKeyDown={(e) => { if (e.key === "Enter") handleAdd() }} />
                   <Button size="sm" onClick={handleAdd} disabled={!addName.trim()}><Check className="h-3.5 w-3.5" /></Button>
-                  <Button size="sm" variant="ghost" onClick={() => { setShowAdd(false); setAddName(""); setAddIcon(""); setAddColor(COLORS[0]) }}><X className="h-3.5 w-3.5" /></Button>
+                  <Button size="sm" variant="ghost" onClick={() => { setShowAdd(false); setAddName(""); setAddIcon(""); setAddColor(COLORS[0]); setAddCardDesign("") }}><X className="h-3.5 w-3.5" /></Button>
                 </div>
                 <div className="flex flex-wrap gap-1.5">
                   {COLORS.map((c) => (
@@ -142,6 +168,11 @@ export default function AccountsPage() {
                     />
                   ))}
                 </div>
+                <AccountCardPicker
+                  value={addCardDesign}
+                  onChange={setAddCardDesign}
+                  accountName={addName}
+                />
                 <button
                   type="button"
                   onClick={() => setIconBrowserFor("add")}
@@ -176,6 +207,11 @@ export default function AccountsPage() {
                     />
                   ))}
                 </div>
+                <AccountCardPicker
+                  value={editCardDesign}
+                  onChange={setEditCardDesign}
+                  accountName={editName}
+                />
                 <button
                   type="button"
                   onClick={() => setIconBrowserFor("edit")}
