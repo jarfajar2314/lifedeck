@@ -11,6 +11,8 @@ import {
 } from "recharts"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { BarChart3 } from "lucide-react"
+import { useCurrency } from "@/hooks/use-currency"
+import { formatCurrency } from "@/lib/currency"
 import type { PeriodData } from "@/lib/report-utils"
 
 interface SpendingBarChartProps {
@@ -18,14 +20,14 @@ interface SpendingBarChartProps {
   title: string
 }
 
-function formatCompactRp(val: number): string {
+function formatCompactAmount(val: number): string {
   if (val >= 1_000_000_000) return `${(val / 1_000_000_000).toFixed(1)}B`
   if (val >= 1_000_000) return `${(val / 1_000_000).toFixed(1)}M`
   if (val >= 1_000) return `${(val / 1_000).toFixed(0)}k`
   return `${val}`
 }
 
-function CustomTooltip({ active, payload, label }: any) {
+function CustomTooltip({ active, payload, label, currency }: any) {
   if (!active || !payload || !payload.length) return null
 
   return (
@@ -39,7 +41,7 @@ function CustomTooltip({ active, payload, label }: any) {
           />
           <span className="text-muted-foreground capitalize">{entry.name}:</span>
           <span className="font-medium text-popover-foreground">
-            Rp{entry.value.toLocaleString("id-ID")}
+            {formatCurrency(entry.value, currency)}
           </span>
         </div>
       ))}
@@ -48,6 +50,7 @@ function CustomTooltip({ active, payload, label }: any) {
 }
 
 export function SpendingBarChart({ data, title }: SpendingBarChartProps) {
+  const currency = useCurrency()
   const hasData = data.some((d) => d.income > 0 || d.expenses > 0)
 
   return (
@@ -81,9 +84,9 @@ export function SpendingBarChart({ data, title }: SpendingBarChartProps) {
                   fontSize={11}
                   tickLine={false}
                   axisLine={false}
-                  tickFormatter={formatCompactRp}
+                  tickFormatter={formatCompactAmount}
                 />
-                <Tooltip content={<CustomTooltip />} />
+                <Tooltip content={<CustomTooltip currency={currency} />} />
                 <Legend
                   wrapperStyle={{ paddingTop: "12px", fontSize: "12px" }}
                   formatter={(val) => (

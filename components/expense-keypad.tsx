@@ -8,6 +8,8 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { matchCategory } from "@/lib/categories"
 import { CategoryBadge } from "@/components/category-badge"
+import { useCurrency } from "@/hooks/use-currency"
+import { formatCurrency, getCurrencySymbol } from "@/lib/currency"
 import type { Account, Category } from "@/lib/db"
 
 const KEYS = [
@@ -16,12 +18,6 @@ const KEYS = [
   ["7", "8", "9"],
   [".", "0", "⌫"],
 ]
-
-function formatBalance(balance: number): string {
-  const abs = Math.abs(balance)
-  const formatted = "Rp" + abs.toLocaleString("id-ID")
-  return balance < 0 ? `-${formatted}` : formatted
-}
 
 type ExpenseKeypadProps = {
   onAmount: (amount: number, accountId?: string, categoryId?: string, note?: string, txType?: "expense" | "income") => void
@@ -32,6 +28,8 @@ type ExpenseKeypadProps = {
 }
 
 export function ExpenseKeypad({ onAmount, onClose, accounts, categories, keywordMap }: ExpenseKeypadProps) {
+  const currency = useCurrency()
+  const currencySymbol = getCurrencySymbol(currency)
   const [display, setDisplay] = useState("")
   const [note, setNote] = useState("")
   const [txType, setTxType] = useState<"expense" | "income">("expense")
@@ -76,8 +74,8 @@ export function ExpenseKeypad({ onAmount, onClose, accounts, categories, keyword
         <span className="text-4xl font-semibold tabular-nums">
           {display ? (
             <>
-              <span className="text-lg align-top">Rp</span>
-              {parseFloat(display).toLocaleString("id-ID")}
+              <span className="text-lg align-top">{currencySymbol}</span>
+              {formatCurrency(parseFloat(display), currency).replace(currencySymbol, "")}
             </>
           ) : (
             <span className="text-muted-foreground text-lg">Amount</span>
@@ -171,7 +169,7 @@ export function ExpenseKeypad({ onAmount, onClose, accounts, categories, keyword
             >
               {account.name}
               <span className="ml-1 opacity-70 tabular-nums">
-                {formatBalance(account.balance)}
+                {formatCurrency(account.balance, currency)}
               </span>
             </button>
           ))}
@@ -218,7 +216,7 @@ export function ExpenseKeypad({ onAmount, onClose, accounts, categories, keyword
           onClick={handleSubmit}
           disabled={!display || isNaN(parseFloat(display))}
           className="flex-1"
-          aria-label={display ? `Save expense of Rp${parseFloat(display).toLocaleString("id-ID")}` : "Save expense"}
+          aria-label={display ? `Save expense of ${formatCurrency(parseFloat(display), currency)}` : "Save expense"}
         >
           Save
         </Button>

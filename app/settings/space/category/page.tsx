@@ -14,7 +14,7 @@ import { ArrowLeft, Plus, Pencil, Trash2, X, Check, Palette, Loader2 } from "luc
 import { CategoryBadge } from "@/components/category-badge"
 import { Skeleton } from "@/components/ui/skeleton"
 import { IconBrowser } from "@/components/icon-browser"
-import * as Phosphor from "@phosphor-icons/react"
+import { PhosphorIcon } from "@/components/phosphor-icon"
 import { Avatar, AvatarFallback } from "@/components/ui/avatar"
 import { SpaceSelector } from "@/components/space-selector"
 import { UserMenu } from "@/components/user-menu"
@@ -239,10 +239,7 @@ export default function CategoryPage() {
                 >
                   {addIcon ? (
                     <>
-                      {(() => {
-                        const Icon = (Phosphor as any)[addIcon.charAt(0).toUpperCase() + addIcon.slice(1).replace(/-([a-z])/g, (_, c) => c.toUpperCase())]
-                        return Icon ? <Icon weight="duotone" className="h-4 w-4 text-foreground" /> : null
-                      })()}
+                      <PhosphorIcon name={addIcon} className="h-4 w-4 text-foreground" />
                       <span>{addIcon}</span>
                     </>
                   ) : (
@@ -341,10 +338,7 @@ export default function CategoryPage() {
             >
               {editIcon ? (
                 <>
-                  {(() => {
-                    const Icon = (Phosphor as any)[editIcon.charAt(0).toUpperCase() + editIcon.slice(1).replace(/-([a-z])/g, (_, c) => c.toUpperCase())]
-                    return Icon ? <Icon weight="duotone" className="h-4 w-4 text-foreground" /> : null
-                  })()}
+                  <PhosphorIcon name={editIcon} className="h-4 w-4 text-foreground" />
                   <span>{editIcon}</span>
                 </>
               ) : (

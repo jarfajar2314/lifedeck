@@ -1,22 +1,15 @@
 "use client"
 
 import { useState } from "react"
+import { ArrowLeft } from "lucide-react"
 import { ICON_CATEGORIES, ALL_ICONS } from "@/lib/phosphor-icons"
+import { PhosphorIcon, hasPhosphorIcon } from "@/components/phosphor-icon"
 import { Input } from "@/components/ui/input"
-import * as Phosphor from "@phosphor-icons/react"
 
 type IconBrowserProps = {
   value: string
   onChange: (icon: string) => void
   onClose: () => void
-}
-
-const DUOTONE_WEIGHT = "duotone" as const
-
-function toPascalCase(str: string): string {
-  return str
-    .replace(/-([a-z])/g, (_, c) => c.toUpperCase())
-    .replace(/^[a-z]/, (c) => c.toUpperCase())
 }
 
 export function IconBrowser({ value, onChange, onClose }: IconBrowserProps) {
@@ -37,8 +30,8 @@ export function IconBrowser({ value, onChange, onClose }: IconBrowserProps) {
   return (
     <div className="fixed inset-0 z-50 flex flex-col bg-background">
       <div className="flex items-center gap-3 border-b border-border px-4 py-3">
-        <button onClick={onClose} className="flex h-12 w-12 items-center justify-center rounded-lg hover:bg-secondary text-muted-foreground">
-          <Phosphor.ArrowLeft weight="bold" className="h-5 w-5" />
+        <button onClick={onClose} className="flex h-12 w-12 items-center justify-center rounded-lg hover:bg-secondary text-muted-foreground" aria-label="Close icon browser">
+          <ArrowLeft className="h-5 w-5" />
         </button>
         <Input
           value={search}
@@ -70,8 +63,7 @@ export function IconBrowser({ value, onChange, onClose }: IconBrowserProps) {
       <div className="flex-1 overflow-y-auto px-4 py-3">
         <div className="grid grid-cols-6 sm:grid-cols-8 md:grid-cols-10 gap-1">
           {filtered.map((item) => {
-            const Icon = (Phosphor as any)[toPascalCase(item.icon)]
-            if (!Icon) return null
+            if (!hasPhosphorIcon(item.icon)) return null
             return (
               <button
                 key={`${item.category}-${item.icon}`}
@@ -79,7 +71,7 @@ export function IconBrowser({ value, onChange, onClose }: IconBrowserProps) {
                 className={`flex flex-col items-center gap-0.5 rounded-lg p-2 transition-colors hover:bg-secondary ${value === item.icon ? "bg-accent-color/10 ring-1 ring-accent-color" : ""}`}
                 title={item.name}
               >
-                <Icon weight={DUOTONE_WEIGHT} className="h-6 w-6 text-foreground" />
+                <PhosphorIcon name={item.icon} className="h-6 w-6 text-foreground" />
                 <span className="text-[9px] text-muted-foreground truncate w-full text-center leading-tight">{item.name}</span>
               </button>
             )

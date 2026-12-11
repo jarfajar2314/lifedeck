@@ -6,6 +6,8 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { SendHorizonal, Plus } from "lucide-react"
 import { cn } from "@/lib/utils"
+import { useCurrency } from "@/hooks/use-currency"
+import { formatCurrency } from "@/lib/currency"
 import type { Account } from "@/lib/db"
 import { uid } from "@/lib/uid"
 import * as store from "@/lib/data-store"
@@ -21,6 +23,7 @@ type CommandBarProps = {
 }
 
 export function CommandBar({ onExpense, onIncome, onTransfer, onTask, onNote, accounts, spaceId }: CommandBarProps) {
+  const currency = useCurrency()
   const [value, setValue] = useState("")
   const [activeIndex, setActiveIndex] = useState(0)
   const [dismissed, setDismissed] = useState(false)
@@ -160,7 +163,7 @@ export function CommandBar({ onExpense, onIncome, onTransfer, onTask, onNote, ac
                     >
                       <span className="font-medium">@{a.name}</span>
                       <span className="text-xs text-muted-foreground tabular-nums">
-                        {formatBalance(a.balance)}
+                        {formatCurrency(a.balance, currency)}
                       </span>
                     </button>
                   </li>
@@ -231,10 +234,4 @@ export function CommandBar({ onExpense, onIncome, onTransfer, onTask, onNote, ac
       </div>
     </div>
   )
-}
-
-function formatBalance(balance: number): string {
-  const abs = Math.abs(balance)
-  const formatted = abs.toLocaleString("id-ID", { style: "currency", currency: "IDR", minimumFractionDigits: 0, maximumFractionDigits: 0 })
-  return balance < 0 ? `-${formatted}` : formatted
 }

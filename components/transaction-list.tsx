@@ -11,7 +11,9 @@ import { Button } from "@/components/ui/button"
 import { Drawer, DrawerContent, DrawerHeader, DrawerTitle, DrawerDescription } from "@/components/ui/drawer"
 import { CategoryBadge } from "@/components/category-badge"
 import { AccountBadge } from "@/components/account-badge"
-import * as Phosphor from "@phosphor-icons/react"
+import { PhosphorIcon, hasPhosphorIcon } from "@/components/phosphor-icon"
+import { useCurrency } from "@/hooks/use-currency"
+import { formatCurrency } from "@/lib/currency"
 import { type Transaction, type Account, type Category } from "@/lib/db"
 import { isInflow } from "@/lib/transaction-math"
 import { type DateRange, dayBucketLabel, formatRangeLabel } from "@/lib/date-filter"
@@ -51,6 +53,7 @@ type TransactionListProps = {
 }
 
 export function TransactionList({ spaceId, limit, accounts, categories, accountFilter, categoryFilter, dateRange, groupByDate }: TransactionListProps) {
+  const currency = useCurrency()
   const { items, loading, update, remove } = useTransactions(spaceId)
   const [selected, setSelected] = useState<Transaction | null>(null)
   const [selectedTransfer, setSelectedTransfer] = useState<MergedTransfer | null>(null)
@@ -199,22 +202,22 @@ export function TransactionList({ spaceId, limit, accounts, categories, accountF
             {hasFilters ? (
               <>
                 {totalIncome > 0 && (
-                  <span className="text-success" aria-label={`Total income: Rp${totalIncome.toLocaleString("id-ID")}`}>
-                    +Rp{totalIncome.toLocaleString("id-ID")}
+                  <span className="text-success" aria-label={`Total income: ${formatCurrency(totalIncome, currency)}`}>
+                    {formatCurrency(totalIncome, currency, { signed: true })}
                   </span>
                 )}
                 {totalExpenses > 0 && (
-                  <span className="text-destructive" aria-label={`Total expenses: Rp${totalExpenses.toLocaleString("id-ID")}`}>
-                    -Rp{totalExpenses.toLocaleString("id-ID")}
+                  <span className="text-destructive" aria-label={`Total expenses: ${formatCurrency(totalExpenses, currency)}`}>
+                    {formatCurrency(-totalExpenses, currency)}
                   </span>
                 )}
                 {totalIncome === 0 && totalExpenses === 0 && (
-                  <span className="text-muted-foreground">Rp0</span>
+                  <span className="text-muted-foreground">{formatCurrency(0, currency)}</span>
                 )}
               </>
             ) : (
-              <span className="text-destructive" aria-label={`Total expenses: Rp${totalExpenses.toLocaleString("id-ID")}`}>
-                -Rp{totalExpenses.toLocaleString("id-ID")}
+              <span className="text-destructive" aria-label={`Total expenses: ${formatCurrency(totalExpenses, currency)}`}>
+                {formatCurrency(-totalExpenses, currency)}
               </span>
             )}
           </div>
@@ -263,7 +266,7 @@ export function TransactionList({ spaceId, limit, accounts, categories, accountF
                         </div>
                       </div>
                       <span className="text-sm tabular-nums text-muted-foreground">
-                        Rp{row.amount.toLocaleString("id-ID")}
+                        {formatCurrency(row.amount, currency)}
                       </span>
                     </button>
                   </motion.li>
@@ -300,16 +303,11 @@ export function TransactionList({ spaceId, limit, accounts, categories, accountF
                         style={catColor ? { backgroundColor: `${catColor}20`, color: catColor } : undefined}
                         aria-hidden="true"
                       >
-                        {(() => {
-                          if (cat) {
-                            const iconName = cat.icon || ""
-                            if (iconName) {
-                              const Icon = (Phosphor as any)[iconName.charAt(0).toUpperCase() + iconName.slice(1).replace(/-([a-z])/g, (_, c) => c.toUpperCase())]
-                              if (Icon) return <Icon weight="duotone" className="h-4 w-4" />
-                            }
-                          }
-                          return tx.type === "transfer" ? "↔" : inflow ? "↑" : "↓"
-                        })()}
+                        {cat?.icon && hasPhosphorIcon(cat.icon) ? (
+                          <PhosphorIcon name={cat.icon} className="h-4 w-4" />
+                        ) : (
+                          tx.type === "transfer" ? "↔" : inflow ? "↑" : "↓"
+                        )}
                       </div>
                       <div className="text-left">
                         <p className="text-sm font-medium">{tx.note || "Untitled"}</p>
@@ -328,7 +326,7 @@ export function TransactionList({ spaceId, limit, accounts, categories, accountF
                       "text-sm font-semibold tabular-nums",
                       inflow ? "text-success" : "text-destructive"
                     )}>
-                      {inflow ? "+" : "-"}Rp{tx.amount.toLocaleString("id-ID")}
+                      {formatCurrency(inflow ? tx.amount : -tx.amount, currency, { signed: inflow })}
                     </span>
                   </button>
                 </motion.li>
@@ -358,7 +356,7 @@ export function TransactionList({ spaceId, limit, accounts, categories, accountF
             confirmDeleteTransfer ? (
               <div className="flex flex-col gap-4 px-4 pb-6 pt-2">
                 <p className="text-sm">
-                  Delete this transfer of <strong>Rp{selectedTransfer.amount.toLocaleString("id-ID")}</strong> between <strong>{selectedTransfer.fromName}</strong> and <strong>{selectedTransfer.toName}</strong>?
+                  Delete this transfer of <strong>{formatCurrency(selectedTransfer.amount, currency)}</strong> between <strong>{selectedTransfer.fromName}</strong> and <strong>{selectedTransfer.toName}</strong>?
                 </p>
                 <div className="flex gap-2">
                   <Button variant="outline" className="flex-1 min-h-11" onClick={() => setConfirmDeleteTransfer(false)} disabled={deletingTransfer}>
@@ -372,7 +370,7 @@ export function TransactionList({ spaceId, limit, accounts, categories, accountF
             ) : (
               <div className="flex flex-col items-center gap-3 px-4 pb-6 pt-4">
                 <div className="flex h-12 w-12 items-center justify-center rounded-full bg-muted text-lg font-bold text-muted-foreground">↔</div>
-                <span className="text-2xl font-bold tabular-nums">Rp{selectedTransfer.amount.toLocaleString("id-ID")}</span>
+                <span className="text-2xl font-bold tabular-nums">{formatCurrency(selectedTransfer.amount, currency)}</span>
                 <div className="text-center text-sm font-medium">{selectedTransfer.note}</div>
                 <div className="flex items-center justify-center gap-2 text-sm text-muted-foreground">
                   <span>@{selectedTransfer.fromName}</span>

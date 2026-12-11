@@ -9,6 +9,8 @@ import { useTransactions } from "@/hooks/use-db"
 import { toast } from "sonner"
 import { Pencil, Check, X, Plus, ArrowRightFromLine, Wallet } from "lucide-react"
 import { AccountBadge } from "@/components/account-badge"
+import { useCurrency } from "@/hooks/use-currency"
+import { formatCurrency } from "@/lib/currency"
 import { cn } from "@/lib/utils"
 import * as store from "@/lib/data-store"
 import { isInflow } from "@/lib/transaction-math"
@@ -23,6 +25,7 @@ type AccountDetailProps = {
 }
 
 export function AccountDetail({ account, open, onOpenChange, accounts, spaceId }: AccountDetailProps) {
+  const currency = useCurrency()
   const { add: addTransaction, items: allTxs } = useTransactions(spaceId)
   const [editing, setEditing] = useState(false)
   const [editName, setEditName] = useState("")
@@ -75,7 +78,7 @@ export function AccountDetail({ account, open, onOpenChange, accounts, spaceId }
     setIncomeAmount("")
     setIncomeNote("")
     setIncomeOpen(false)
-    toast(`Income: +Rp${amount.toLocaleString("id-ID")} @${acc.name}`)
+    toast(`Income: ${formatCurrency(amount, currency, { signed: true })} @${acc.name}`)
   }
 
   async function handleTransfer() {
@@ -94,7 +97,7 @@ export function AccountDetail({ account, open, onOpenChange, accounts, spaceId }
     setTransferTargetId("")
     setTransferNote("")
     setTransferOpen(false)
-    toast(`Transfer: Rp${amount.toLocaleString("id-ID")} @${acc.name} → @${target.name}`)
+    toast(`Transfer: ${formatCurrency(amount, currency)} @${acc.name} → @${target.name}`)
   }
 
   return (
@@ -132,7 +135,7 @@ export function AccountDetail({ account, open, onOpenChange, accounts, spaceId }
             )}
           </DrawerTitle>
           <p className="text-2xl font-bold tabular-nums">
-            {formatBalance(acc.balance)}
+            {formatCurrency(acc.balance, currency)}
           </p>
         </DrawerHeader>
 
@@ -192,7 +195,7 @@ export function AccountDetail({ account, open, onOpenChange, accounts, spaceId }
                 >
                   <option value="">Select target account</option>
                   {otherAccounts.map((a) => (
-                    <option key={a.id} value={a.id}>{a.name} ({formatBalance(a.balance)})</option>
+                    <option key={a.id} value={a.id}>{a.name} ({formatCurrency(a.balance, currency)})</option>
                   ))}
                 </select>
                 <Input
@@ -240,7 +243,7 @@ export function AccountDetail({ account, open, onOpenChange, accounts, spaceId }
                         <span className="text-sm">{tx.note || "Untitled"}</span>
                       </div>
                       <span className={cn("text-sm font-semibold tabular-nums", inflow ? "text-success" : "text-destructive")}>
-                        {inflow ? "+" : "-"}Rp{tx.amount.toLocaleString("id-ID")}
+                        {formatCurrency(inflow ? tx.amount : -tx.amount, currency, { signed: inflow })}
                       </span>
                     </div>
                   )
@@ -254,10 +257,4 @@ export function AccountDetail({ account, open, onOpenChange, accounts, spaceId }
       </DrawerContent>
     </Drawer>
   )
-}
-
-function formatBalance(balance: number): string {
-  const abs = Math.abs(balance)
-  const formatted = "Rp" + abs.toLocaleString("id-ID")
-  return balance < 0 ? `-${formatted}` : formatted
 }

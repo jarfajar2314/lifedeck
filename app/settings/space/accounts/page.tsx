@@ -12,7 +12,7 @@ import { Plus, X, Check, Wallet, Loader2 } from "lucide-react"
 import { capitalize } from "@/lib/utils"
 import { AccountCardDeck } from "@/components/account-card-deck"
 import { IconBrowser } from "@/components/icon-browser"
-import * as Phosphor from "@phosphor-icons/react"
+import { PhosphorIcon } from "@/components/phosphor-icon"
 import { AppHeader } from "@/components/app-header"
 import { UserMenu } from "@/components/user-menu"
 import { toast } from "sonner"
@@ -149,10 +149,7 @@ export default function AccountsPage() {
                 >
                   {addIcon ? (
                     <>
-                      {(() => {
-                        const Icon = (Phosphor as any)[addIcon.charAt(0).toUpperCase() + addIcon.slice(1).replace(/-([a-z])/g, (_, c) => c.toUpperCase())]
-                        return Icon ? <Icon weight="duotone" className="h-4 w-4 text-foreground" /> : null
-                      })()}
+                      <PhosphorIcon name={addIcon} className="h-4 w-4 text-foreground" />
                       <span>{addIcon}</span>
                     </>
                   ) : (
@@ -186,10 +183,7 @@ export default function AccountsPage() {
                 >
                   {editIcon ? (
                     <>
-                      {(() => {
-                        const Icon = (Phosphor as any)[editIcon.charAt(0).toUpperCase() + editIcon.slice(1).replace(/-([a-z])/g, (_, c) => c.toUpperCase())]
-                        return Icon ? <Icon weight="duotone" className="h-3.5 w-3.5 text-foreground" /> : null
-                      })()}
+                      <PhosphorIcon name={editIcon} className="h-3.5 w-3.5 text-foreground" />
                       <span>{editIcon}</span>
                     </>
                   ) : (

@@ -5,6 +5,8 @@ import { motion } from "framer-motion"
 import { ArrowUpRight, Pencil, Trash2 } from "lucide-react"
 import { AccountBadge, AccountIcon } from "@/components/account-badge"
 import { Button } from "@/components/ui/button"
+import { useCurrency } from "@/hooks/use-currency"
+import { formatCurrency } from "@/lib/currency"
 import { cn } from "@/lib/utils"
 import type { Account } from "@/lib/db"
 
@@ -17,12 +19,6 @@ type AccountCardDeckProps = {
   onDelete?: (account: Account) => void
 }
 
-function formatBalance(balance: number): string {
-  const abs = Math.abs(balance)
-  const formatted = "Rp" + abs.toLocaleString("id-ID")
-  return balance < 0 ? `-${formatted}` : formatted
-}
-
 export function AccountCardDeck({
   accounts,
   variant,
@@ -31,6 +27,7 @@ export function AccountCardDeck({
   onEdit,
   onDelete,
 }: AccountCardDeckProps) {
+  const currency = useCurrency()
   const [expandedId, setExpandedId] = useState<string | null>(
     () => accounts[accounts.length - 1]?.id ?? null
   )
@@ -76,7 +73,7 @@ export function AccountCardDeck({
               </div>
 
               <span className="relative z-10 text-base font-bold tabular-nums text-foreground">
-                {formatBalance(acc.balance)}
+                {formatCurrency(acc.balance, currency)}
               </span>
             </motion.button>
           )
@@ -133,7 +130,7 @@ export function AccountCardDeck({
             <div className="relative z-10 flex items-center justify-between gap-2">
               <AccountBadge account={acc} size="md" />
               <span className="rounded-full bg-background/80 px-3 py-1 text-xs font-bold tabular-nums text-foreground ring-1 ring-border/60">
-                {formatBalance(acc.balance)}
+                {formatCurrency(acc.balance, currency)}
               </span>
             </div>
 
@@ -145,7 +142,7 @@ export function AccountCardDeck({
                 className="relative z-10 mt-4 flex items-end justify-between gap-2"
               >
                 <p className="text-2xl font-bold tabular-nums text-foreground">
-                  {formatBalance(acc.balance)}
+                  {formatCurrency(acc.balance, currency)}
                 </p>
                 <div className="flex items-center gap-1">
                   {onSelect && (

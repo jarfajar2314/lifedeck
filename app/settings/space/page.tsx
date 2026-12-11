@@ -20,21 +20,18 @@ import { toast } from "sonner"
 import { cn, capitalize } from "@/lib/utils"
 import { AccountBadge } from "@/components/account-badge"
 import { IconBrowser } from "@/components/icon-browser"
-import * as Phosphor from "@phosphor-icons/react"
+import { PhosphorIcon } from "@/components/phosphor-icon"
+import { useCurrency } from "@/hooks/use-currency"
+import { formatCurrency } from "@/lib/currency"
 import { uid } from "@/lib/uid"
 import * as store from "@/lib/data-store"
-
-function formatBalance(balance: number): string {
-  const abs = Math.abs(balance)
-  const formatted = "Rp" + abs.toLocaleString("id-ID")
-  return balance < 0 ? `-${formatted}` : formatted
-}
 
 const CURRENCIES = ["IDR", "USD", "EUR", "SGD", "MYR", "THB", "JPY", "KRW"]
 
 export default function SpaceSettingsPage() {
   const router = useRouter()
   const { user, isPending } = useAuth()
+  const currency = useCurrency()
   const { spaces, currentId, members, setCurrentId, createSpace, joinSpace, regenerateInviteCode } = useSpaces(user?.id)
   const [userMenuOpen, setUserMenuOpen] = useState(false)
 
@@ -226,7 +223,7 @@ export default function SpaceSettingsPage() {
                     <div className="flex items-center gap-2">
                       <AccountBadge account={a} />
                       <span className="text-sm font-medium">{a.name}</span>
-                      <span className="text-xs text-muted-foreground tabular-nums">{formatBalance(a.balance)}</span>
+                      <span className="text-xs text-muted-foreground tabular-nums">{formatCurrency(a.balance, currency)}</span>
                     </div>
                     <button
                       onClick={() => { toast(`Delete "${a.name}"?`, { action: { label: "Delete", onClick: () => handleDeleteAccount(a.id, a.name) } }) }}
@@ -251,10 +248,7 @@ export default function SpaceSettingsPage() {
                   >
                     {newAccountIcon ? (
                       <>
-                        {(() => {
-                          const Icon = (Phosphor as any)[newAccountIcon.charAt(0).toUpperCase() + newAccountIcon.slice(1).replace(/-([a-z])/g, (_, c) => c.toUpperCase())]
-                          return Icon ? <Icon weight="duotone" className="h-3.5 w-3.5 text-foreground" /> : null
-                        })()}
+                        <PhosphorIcon name={newAccountIcon} className="h-3.5 w-3.5 text-foreground" />
                         <span>{newAccountIcon}</span>
                       </>
                     ) : (
@@ -289,7 +283,7 @@ export default function SpaceSettingsPage() {
                   >
                     <AccountBadge account={a} size="sm" />
                     {a.name}
-                    <span className="opacity-70 tabular-nums">{formatBalance(a.balance)}</span>
+                    <span className="opacity-70 tabular-nums">{formatCurrency(a.balance, currency)}</span>
                   </button>
                 ))}
               </div>

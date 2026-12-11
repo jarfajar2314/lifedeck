@@ -19,6 +19,8 @@ import { useAuth } from "@/components/auth-provider"
 import { useTransactions, useTasks, useNotes, useAccounts, useCategories, useCategoryKeywords } from "@/hooks/use-db"
 import { useSpaces } from "@/hooks/use-spaces"
 import { useRealtime } from "@/hooks/use-realtime"
+import { useCurrency } from "@/hooks/use-currency"
+import { formatCurrency } from "@/lib/currency"
 import { haptics } from "@/lib/haptics"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Wallet, CreditCard, StickyNote, Plus, ArrowUpRight, Layers } from "lucide-react"
@@ -30,6 +32,7 @@ import type { Account } from "@/lib/db"
 
 export function Dashboard() {
   const { user } = useAuth()
+  const currency = useCurrency()
   const { spaces, currentId, setCurrentId, createSpace, joinSpace, regenerateInviteCode, members } = useSpaces(user?.id)
   const [keypadOpen, setKeypadOpen] = useState(false)
   const [userMenuOpen, setUserMenuOpen] = useState(false)
@@ -66,7 +69,7 @@ export function Dashboard() {
       if (match) {
         addTransaction({ spaceId: currentId, amount, type: "expense", note, categoryId, accountId: match.id, loggedAt: new Date(), createdBy: user?.id })
         haptics.success()
-        toast(`Expense: -Rp${amount.toLocaleString("id-ID")} @${match.name}`)
+        toast(`Expense: ${formatCurrency(-amount, currency)} @${match.name}`)
         return
       }
       toast(`Account "${account}" not found`, {
@@ -78,7 +81,7 @@ export function Dashboard() {
             store.invalidate(["accounts"])
             addTransaction({ spaceId: currentId, amount, type: "expense", note, categoryId, accountId: newId, loggedAt: new Date(), createdBy: user?.id })
             haptics.success()
-            toast(`Expense: -Rp${amount.toLocaleString("id-ID")} @${account}`)
+            toast(`Expense: ${formatCurrency(-amount, currency)} @${account}`)
           },
         },
       })
@@ -91,8 +94,8 @@ export function Dashboard() {
       addTransaction({ spaceId: currentId, amount, type: "expense", note, categoryId, loggedAt: new Date(), createdBy: user?.id })
     }
     haptics.success()
-    toast(`Expense: -Rp${amount.toLocaleString("id-ID")}${targetId ? ` @${accounts.find(a => a.id === targetId)?.name ?? ""}` : ""}`)
-  }, [currentId, user?.id, resolveAccount, resolveCategory, addTransaction, members, accounts, keywordMap])
+    toast(`Expense: ${formatCurrency(-amount, currency)}${targetId ? ` @${accounts.find(a => a.id === targetId)?.name ?? ""}` : ""}`)
+  }, [currentId, user?.id, currency, resolveAccount, resolveCategory, addTransaction, members, accounts, keywordMap])
 
   const handleIncome = useCallback(async (amount: number, note?: string, account?: string, category?: string) => {
     const currentMember = members.find((m) => m.spaceId === currentId && m.userId === user?.id)
@@ -102,7 +105,7 @@ export function Dashboard() {
       if (match) {
         addTransaction({ spaceId: currentId, amount, type: "income", note, categoryId, accountId: match.id, loggedAt: new Date(), createdBy: user?.id })
         haptics.success()
-        toast(`Income: +Rp${amount.toLocaleString("id-ID")} @${match.name}`)
+        toast(`Income: ${formatCurrency(amount, currency, { signed: true })} @${match.name}`)
         return
       }
       toast(`Account "${account}" not found`, {
@@ -114,7 +117,7 @@ export function Dashboard() {
             store.invalidate(["accounts"])
             addTransaction({ spaceId: currentId, amount, type: "income", note, categoryId, accountId: newId, loggedAt: new Date(), createdBy: user?.id })
             haptics.success()
-            toast(`Income: +Rp${amount.toLocaleString("id-ID")} @${account}`)
+            toast(`Income: ${formatCurrency(amount, currency, { signed: true })} @${account}`)
           },
         },
       })
@@ -127,8 +130,8 @@ export function Dashboard() {
       addTransaction({ spaceId: currentId, amount, type: "income", note, categoryId, loggedAt: new Date(), createdBy: user?.id })
     }
     haptics.success()
-    toast(`Income: +Rp${amount.toLocaleString("id-ID")}${targetId ? ` @${accounts.find(a => a.id === targetId)?.name ?? ""}` : ""}`)
-  }, [currentId, user?.id, resolveAccount, resolveCategory, addTransaction, members, accounts, keywordMap])
+    toast(`Income: ${formatCurrency(amount, currency, { signed: true })}${targetId ? ` @${accounts.find(a => a.id === targetId)?.name ?? ""}` : ""}`)
+  }, [currentId, user?.id, currency, resolveAccount, resolveCategory, addTransaction, members, accounts, keywordMap])
 
   const handleTransfer = useCallback(async (amount: number, fromAccount: string, toAccount: string, note?: string) => {
     const from = resolveAccount(fromAccount)
@@ -146,8 +149,8 @@ export function Dashboard() {
     await addTransaction({ spaceId: currentId, amount, type: "transfer", transferPairId: pairId, transferDirection: "out", accountId: from.id, note: note || `Transfer to ${to.name}`, loggedAt: now, createdBy: user?.id })
     await addTransaction({ spaceId: currentId, amount, type: "transfer", transferPairId: pairId, transferDirection: "in", accountId: to.id, note: note || `Transfer from ${from.name}`, loggedAt: now, createdBy: user?.id })
     haptics.success()
-    toast(`Transfer: Rp${amount.toLocaleString("id-ID")} @${from.name} → @${to.name}`)
-  }, [currentId, user?.id, resolveAccount, addTransaction])
+    toast(`Transfer: ${formatCurrency(amount, currency)} @${from.name} → @${to.name}`)
+  }, [currentId, user?.id, currency, resolveAccount, addTransaction])
 
   const handleTask = useCallback((title: string) => {
     addTask({ spaceId: currentId, title, isCompleted: false, priority: "medium" })
@@ -165,9 +168,9 @@ export function Dashboard() {
     const resolvedCategoryId = categoryId || (note ? matchCategory(note, keywordMap) : undefined)
     const t = txType || "expense"
     addTransaction({ spaceId: currentId, amount, type: t, accountId, categoryId: resolvedCategoryId, note, loggedAt: new Date(), createdBy: user?.id })
-    toast(`${t === "expense" ? "Expense" : "Income"}: ${t === "expense" ? "-" : "+"}Rp${amount.toLocaleString("id-ID")}`)
+    toast(`${t === "expense" ? "Expense" : "Income"}: ${formatCurrency(t === "expense" ? -amount : amount, currency, { signed: t === "income" })}`)
     setKeypadOpen(false)
-  }, [currentId, user?.id, addTransaction, keywordMap])
+  }, [currentId, user?.id, currency, addTransaction, keywordMap])
 
   if (!user) {
     return (

@@ -1,6 +1,6 @@
 "use client"
 
-import * as Phosphor from "@phosphor-icons/react"
+import { PhosphorIcon } from "@/components/phosphor-icon"
 import type { Account } from "@/lib/db"
 
 type AccountBadgeProps = {
@@ -8,16 +8,8 @@ type AccountBadgeProps = {
   size?: "sm" | "md"
 }
 
-function toPascalCase(str: string): string {
-  return str
-    .replace(/-([a-z])/g, (_, c) => c.toUpperCase())
-    .replace(/^[a-z]/, (c) => c.toUpperCase())
-}
-
 export function AccountIcon({ icon, className }: { icon?: string; className?: string }) {
-  const iconName = icon || "wallet"
-  const IconComponent = (Phosphor as any)[toPascalCase(iconName)]
-  return IconComponent ? <IconComponent weight="duotone" className={className} /> : null
+  return <PhosphorIcon name={icon || "wallet"} className={className} />
 }
 
 export function AccountBadge({ account, size = "sm" }: AccountBadgeProps) {

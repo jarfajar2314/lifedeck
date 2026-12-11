@@ -2,6 +2,9 @@
 
 import { Card, CardContent } from "@/components/ui/card"
 import { TrendingUp, TrendingDown, Scale, Tag } from "lucide-react"
+import { useCurrency } from "@/hooks/use-currency"
+import { formatCurrency } from "@/lib/currency"
+import { cn } from "@/lib/utils"
 import type { ReportSummary } from "@/lib/report-utils"
 
 interface SummaryCardsProps {
@@ -9,6 +12,7 @@ interface SummaryCardsProps {
 }
 
 export function SummaryCards({ summary }: SummaryCardsProps) {
+  const currency = useCurrency()
   const { totalIncome, totalExpenses, net, topCategoryName, topCategoryColor } = summary
 
   return (
@@ -23,7 +27,7 @@ export function SummaryCards({ summary }: SummaryCardsProps) {
           </div>
           <div className="mt-2">
             <span className="text-base font-bold tabular-nums text-success">
-              +Rp{totalIncome.toLocaleString("id-ID")}
+              {formatCurrency(totalIncome, currency, { signed: true })}
             </span>
           </div>
         </CardContent>
@@ -39,7 +43,7 @@ export function SummaryCards({ summary }: SummaryCardsProps) {
           </div>
           <div className="mt-2">
             <span className="text-base font-bold tabular-nums text-destructive">
-              -Rp{totalExpenses.toLocaleString("id-ID")}
+              {formatCurrency(-totalExpenses, currency)}
             </span>
           </div>
         </CardContent>
@@ -55,11 +59,12 @@ export function SummaryCards({ summary }: SummaryCardsProps) {
           </div>
           <div className="mt-2">
             <span
-              className={`text-base font-bold tabular-nums ${
+              className={cn(
+                "text-base font-bold tabular-nums",
                 net >= 0 ? "text-success" : "text-destructive"
-              }`}
+              )}
             >
-              {net >= 0 ? "+" : "-"}Rp{Math.abs(net).toLocaleString("id-ID")}
+              {formatCurrency(net, currency, { signed: true })}
             </span>
           </div>
         </CardContent>

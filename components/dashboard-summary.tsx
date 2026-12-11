@@ -4,6 +4,8 @@ import { useMemo } from "react"
 import Link from "next/link"
 import { ArrowUpRight, TrendingDown, TrendingUp } from "lucide-react"
 import { Skeleton } from "@/components/ui/skeleton"
+import { useCurrency } from "@/hooks/use-currency"
+import { formatCurrency } from "@/lib/currency"
 import { cn } from "@/lib/utils"
 import type { Account, Transaction } from "@/lib/db"
 
@@ -13,13 +15,8 @@ type DashboardSummaryProps = {
   loading?: boolean
 }
 
-function formatRp(amount: number): string {
-  const abs = Math.abs(amount)
-  const formatted = "Rp" + abs.toLocaleString("id-ID")
-  return amount < 0 ? `-${formatted}` : formatted
-}
-
 export function DashboardSummary({ accounts, transactions, loading }: DashboardSummaryProps) {
+  const currency = useCurrency()
   const { totalBalance, monthlyIncome, monthlyExpense } = useMemo(() => {
     const balance = accounts.reduce((sum, a) => sum + a.balance, 0)
     const now = new Date()
@@ -70,7 +67,7 @@ export function DashboardSummary({ accounts, transactions, loading }: DashboardS
                 totalBalance < 0 ? "text-destructive" : "text-foreground"
               )}
             >
-              {formatRp(totalBalance)}
+              {formatCurrency(totalBalance, currency)}
             </p>
           )}
         </div>
@@ -86,7 +83,7 @@ export function DashboardSummary({ accounts, transactions, loading }: DashboardS
                 <Skeleton className="mt-1 h-4 w-20" />
               ) : (
                 <p className="truncate text-sm font-semibold tabular-nums text-success">
-                  +{formatRp(monthlyIncome)}
+                  {formatCurrency(monthlyIncome, currency, { signed: true })}
                 </p>
               )}
             </div>
@@ -102,7 +99,7 @@ export function DashboardSummary({ accounts, transactions, loading }: DashboardS
                 <Skeleton className="mt-1 h-4 w-20" />
               ) : (
                 <p className="truncate text-sm font-semibold tabular-nums text-destructive">
-                  -{formatRp(monthlyExpense)}
+                  {formatCurrency(-monthlyExpense, currency)}
                 </p>
               )}
             </div>
