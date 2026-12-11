@@ -1,7 +1,6 @@
 "use client"
 
 import { useState } from "react"
-import { useRouter } from "next/navigation"
 import Link from "next/link"
 import { useAuth } from "@/components/auth-provider"
 import { useAccounts, useSpaceMembers, updateSpaceMember } from "@/hooks/use-db"
@@ -11,11 +10,10 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Separator } from "@/components/ui/separator"
-import { ArrowLeft, Copy, Check, RotateCcw, Users, Wallet, CreditCard, Palette, Trash2, Pencil, X, Plus, Loader2 } from "lucide-react"
+import { Copy, Check, RotateCcw, Users, Wallet, CreditCard, Palette, Trash2, Pencil, X, Plus, Loader2 } from "lucide-react"
 import { Avatar, AvatarFallback } from "@/components/ui/avatar"
-import { SpaceSelector } from "@/components/space-selector"
 import { UserMenu } from "@/components/user-menu"
-import { LifeDeckLogo } from "@/components/lifedeck-logo"
+import { AppHeader } from "@/components/app-header"
 import { toast } from "sonner"
 import { cn, capitalize } from "@/lib/utils"
 import { AccountBadge } from "@/components/account-badge"
@@ -29,7 +27,6 @@ import * as store from "@/lib/data-store"
 const CURRENCIES = ["IDR", "USD", "EUR", "SGD", "MYR", "THB", "JPY", "KRW"]
 
 export default function SpaceSettingsPage() {
-  const router = useRouter()
   const { user, isPending } = useAuth()
   const currency = useCurrency()
   const { spaces, currentId, members, setCurrentId, createSpace, joinSpace, regenerateInviteCode } = useSpaces(user?.id)
@@ -129,42 +126,17 @@ export default function SpaceSettingsPage() {
     <div className="flex min-h-dvh flex-col pb-24">
       <OfflineIndicator />
 
-      <header className="sticky top-0 z-30 border-b border-border bg-background/80 backdrop-blur-xl">
-        <div className="mx-auto flex max-w-2xl items-center justify-between px-4 py-3">
-          <div className="flex items-center gap-3">
-            <button
-              onClick={() => router.back()}
-              className="flex h-12 w-12 items-center justify-center rounded-full transition-colors hover:bg-secondary/50"
-              aria-label="Back"
-            >
-              <ArrowLeft className="h-5 w-5" />
-            </button>
-            <LifeDeckLogo />
-            <SpaceSelector
-              spaces={spaces}
-              currentId={currentId}
-              onSwitch={setCurrentId}
-              onCreateSpace={createSpace}
-              onJoinSpace={joinSpace}
-              onRegenerateCode={regenerateInviteCode}
-            />
-          </div>
-          <div className="flex items-center gap-2">
-            <button
-              onClick={() => setUserMenuOpen(true)}
-              className="flex items-center justify-center rounded-full transition-colors hover:bg-secondary/50"
-              aria-label="Open settings"
-              style={{ width: 48, height: 48 }}
-            >
-              <Avatar size="sm">
-                <AvatarFallback className="text-foreground font-bold text-sm">
-                  {user?.name?.charAt(0)?.toUpperCase() || "U"}
-                </AvatarFallback>
-              </Avatar>
-            </button>
-          </div>
-        </div>
-      </header>
+      <AppHeader
+        spaces={spaces}
+        currentId={currentId}
+        onSwitch={setCurrentId}
+        onCreateSpace={createSpace}
+        onJoinSpace={joinSpace}
+        onRegenerateCode={regenerateInviteCode}
+        userName={user?.name}
+        onOpenUserMenu={() => setUserMenuOpen(true)}
+        showBack
+      />
 
       <main id="main-content" className="mx-auto flex w-full max-w-2xl flex-1 flex-col gap-4 px-4 py-4">
         <Card>

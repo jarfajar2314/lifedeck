@@ -1,7 +1,6 @@
 "use client"
 
 import { useState } from "react"
-import { useRouter } from "next/navigation"
 import { useAuth } from "@/components/auth-provider"
 import { useCategories, useCategoryKeywords } from "@/hooks/use-db"
 import { useSpaces } from "@/hooks/use-spaces"
@@ -10,15 +9,13 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Drawer, DrawerContent } from "@/components/ui/drawer"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
-import { ArrowLeft, Plus, Pencil, Trash2, X, Check, Palette, Loader2 } from "lucide-react"
+import { Plus, Pencil, Trash2, X, Check, Palette, Loader2 } from "lucide-react"
 import { CategoryBadge } from "@/components/category-badge"
 import { Skeleton } from "@/components/ui/skeleton"
 import { IconBrowser } from "@/components/icon-browser"
 import { PhosphorIcon } from "@/components/phosphor-icon"
-import { Avatar, AvatarFallback } from "@/components/ui/avatar"
-import { SpaceSelector } from "@/components/space-selector"
 import { UserMenu } from "@/components/user-menu"
-import { LifeDeckLogo } from "@/components/lifedeck-logo"
+import { AppHeader } from "@/components/app-header"
 import { toast } from "sonner"
 import { uid } from "@/lib/uid"
 import * as store from "@/lib/data-store"
@@ -27,7 +24,6 @@ import type { Category } from "@/lib/db"
 const COLORS = ["#10B981", "#3B82F6", "#8B5CF6", "#F59E0B", "#EF4444", "#EC4899", "#6366F1", "#14B8A6", "#06B6D4", "#F97316", "#6B7280", "#84CC16"]
 
 export default function CategoryPage() {
-  const router = useRouter()
   const { user, isPending } = useAuth()
   const { spaces, currentId, setCurrentId, createSpace, joinSpace, regenerateInviteCode } = useSpaces(user?.id)
   const [userMenuOpen, setUserMenuOpen] = useState(false)
@@ -168,42 +164,17 @@ export default function CategoryPage() {
     <div className="flex min-h-dvh flex-col pb-24">
       <OfflineIndicator />
 
-      <header className="sticky top-0 z-30 border-b border-border bg-background/80 backdrop-blur-xl">
-        <div className="mx-auto flex max-w-2xl items-center justify-between px-4 py-3">
-          <div className="flex items-center gap-3">
-            <button
-              onClick={() => router.back()}
-              className="flex h-12 w-12 items-center justify-center rounded-full transition-colors hover:bg-secondary/50"
-              aria-label="Back"
-            >
-              <ArrowLeft className="h-5 w-5" />
-            </button>
-            <LifeDeckLogo />
-            <SpaceSelector
-              spaces={spaces}
-              currentId={currentId}
-              onSwitch={setCurrentId}
-              onCreateSpace={createSpace}
-              onJoinSpace={joinSpace}
-              onRegenerateCode={regenerateInviteCode}
-            />
-          </div>
-          <div className="flex items-center gap-2">
-            <button
-              onClick={() => setUserMenuOpen(true)}
-              className="flex items-center justify-center rounded-full transition-colors hover:bg-secondary/50"
-              aria-label="Open settings"
-              style={{ width: 44, height: 44 }}
-            >
-              <Avatar size="sm">
-                <AvatarFallback className="text-foreground font-bold text-sm">
-                  {user?.name?.charAt(0)?.toUpperCase() || "U"}
-                </AvatarFallback>
-              </Avatar>
-            </button>
-          </div>
-        </div>
-      </header>
+      <AppHeader
+        spaces={spaces}
+        currentId={currentId}
+        onSwitch={setCurrentId}
+        onCreateSpace={createSpace}
+        onJoinSpace={joinSpace}
+        onRegenerateCode={regenerateInviteCode}
+        userName={user?.name}
+        onOpenUserMenu={() => setUserMenuOpen(true)}
+        showBack
+      />
 
       <main id="main-content" className="mx-auto flex w-full max-w-2xl flex-1 flex-col gap-4 px-4 py-4">
         <Card>

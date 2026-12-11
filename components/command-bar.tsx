@@ -140,7 +140,7 @@ export function CommandBar({ onExpense, onIncome, onTransfer, onTask, onNote, ac
 
   return (
     <div
-      className="pointer-events-none fixed bottom-0 left-0 right-0 z-50 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-2"
+      className="pointer-events-none fixed bottom-[calc(3.5rem+env(safe-area-inset-bottom))] left-0 right-0 z-50 px-3 pb-2 pt-2"
       role="search"
       aria-label="Universal command bar"
     >

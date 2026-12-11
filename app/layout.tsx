@@ -4,6 +4,7 @@ import "./globals.css"
 import { ThemeProvider } from "@/components/theme-provider"
 import { ThemeMeta } from "@/components/theme-meta"
 import { AuthProvider } from "@/components/auth-provider"
+import { BottomTabBar } from "@/components/bottom-tab-bar"
 import { Toaster } from "sonner"
 
 const geistSans = Geist({
@@ -54,7 +55,8 @@ export default function RootLayout({
           <ThemeMeta />
           <AuthProvider>
             {children}
-            <Toaster position="bottom-center" richColors style={{ bottom: "80px" }} />
+            <BottomTabBar />
+            <Toaster position="bottom-center" richColors style={{ bottom: "140px" }} />
           </AuthProvider>
         </ThemeProvider>
       </body>
