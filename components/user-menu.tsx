@@ -37,7 +37,7 @@ const predefinedLabels: Record<string, string> = {
 
 export function UserMenu({ open, onOpenChange, currentSpaceId }: UserMenuProps) {
   const { user, signOut } = useAuth()
-  const { themeKey, isPredefined, liteGlass, setTheme, setLiteGlass } = useTheme()
+  const { themeKey, isPredefined, liteGlass, tabBar, setTabBar, setTheme, setLiteGlass } = useTheme()
   const profile = useProfile(user?.id)
 
   async function handleCurrencyChange(newCurrency: string | null) {
@@ -197,6 +197,21 @@ export function UserMenu({ open, onOpenChange, currentSpaceId }: UserMenuProps) 
                   toast(checked ? "Lite Glass enabled" : "Lite Glass disabled")
                 }}
                 aria-label="Toggle Lite Glass mode"
+              />
+            </div>
+
+            <div className="flex items-center justify-between pt-1 min-h-11">
+              <div>
+                <p className="text-sm font-medium">Navigation Bar</p>
+                <p className="text-xs text-muted-foreground">Show bottom tab bar</p>
+              </div>
+              <Switch
+                checked={tabBar}
+                onCheckedChange={(checked) => {
+                  setTabBar(checked)
+                  toast(checked ? "Navigation bar shown" : "Navigation bar hidden")
+                }}
+                aria-label="Toggle navigation bar"
               />
             </div>
           </section>

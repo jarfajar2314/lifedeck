@@ -11,6 +11,8 @@ type ThemeContextValue = {
   isPredefined: boolean
   accent: AccentColor | null
   liteGlass: boolean
+  tabBar: boolean
+  setTabBar: (enabled: boolean) => void
   setTheme: (key: string) => void
   setLiteGlass: (enabled: boolean) => void
 }
@@ -259,6 +261,7 @@ function applyVars(vars: Record<string, string>) {
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const [themeKey, setThemeKeyState] = useState<string>("dark+emerald")
   const [liteGlass, setLiteGlassState] = useState<boolean>(false)
+  const [tabBar, setTabBarState] = useState<boolean>(false)
 
   useEffect(() => {
     const saved = localStorage.getItem("lifedeck-theme-key")
@@ -279,7 +282,15 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     if (localStorage.getItem("lifedeck-lite-glass") === "true") {
       setLiteGlassState(true)
     }
+    if (localStorage.getItem("lifedeck-tab-bar") === "true") {
+      setTabBarState(true)
+    }
   }, [])
+
+  useEffect(() => {
+    if (tabBar) document.documentElement.dataset.tabbar = "open"
+    else delete document.documentElement.dataset.tabbar
+  }, [tabBar])
 
   useEffect(() => {
     document.documentElement.classList.toggle("lite-glass", liteGlass)
@@ -317,12 +328,17 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     localStorage.setItem("lifedeck-lite-glass", String(enabled))
   }, [])
 
+  const setTabBar = useCallback((enabled: boolean) => {
+    setTabBarState(enabled)
+    localStorage.setItem("lifedeck-tab-bar", String(enabled))
+  }, [])
+
   const parsed = parseThemeKey(themeKey)
   const isPredefined = !!parsed.predefined
   const accent = parsed.accent ?? null
 
   return (
-    <ThemeContext.Provider value={{ themeKey, isPredefined, accent, liteGlass, setTheme, setLiteGlass }}>
+    <ThemeContext.Provider value={{ themeKey, isPredefined, accent, liteGlass, tabBar, setTabBar, setTheme, setLiteGlass }}>
       {children}
     </ThemeContext.Provider>
   )
