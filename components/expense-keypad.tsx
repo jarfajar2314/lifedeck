@@ -118,7 +118,7 @@ export function ExpenseKeypad({ onAmount, onClose, accounts, categories, keyword
       <div
         role="radiogroup"
         aria-label="Transaction type"
-        className="grid w-full grid-cols-2 rounded-full glass-surface p-1"
+        className="grid w-full shrink-0 grid-cols-2 rounded-full glass-surface p-1"
       >
         {(["expense", "income"] as const).map((typeOpt) => {
           const active = txType === typeOpt
@@ -156,7 +156,7 @@ export function ExpenseKeypad({ onAmount, onClose, accounts, categories, keyword
       </div>
 
       {/* 2. Hero Amount Readout */}
-      <div className="flex h-16 w-full items-baseline justify-center gap-1" aria-live="polite" aria-atomic="true">
+      <div className="flex h-16 w-full shrink-0 items-baseline justify-center gap-1" aria-live="polite" aria-atomic="true">
         <span className="text-xl font-medium text-muted-foreground">
           {currencySymbol}
         </span>
@@ -179,14 +179,14 @@ export function ExpenseKeypad({ onAmount, onClose, accounts, categories, keyword
         }}
         enterKeyHint="done"
         placeholder="Add a note..."
-        className="h-11 w-full rounded-2xl glass-surface border-0 px-4 text-base md:text-sm shadow-none focus-visible:ring-2"
+        className="h-11 w-full shrink-0 rounded-2xl glass-surface border-0 px-4 text-base md:text-sm shadow-none focus-visible:ring-2"
         aria-label="Transaction note"
       />
 
       {/* 4. Category Chips (single-level pill, hidden scrollbar) */}
       {categories.length > 0 && (
         <div
-          className="flex w-full gap-1.5 overflow-x-auto py-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+          className="flex w-full shrink-0 gap-1.5 overflow-x-auto py-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
           role="radiogroup"
           aria-label="Category"
         >
@@ -223,7 +223,7 @@ export function ExpenseKeypad({ onAmount, onClose, accounts, categories, keyword
       {/* 5. Account Chips (single-level pill, hidden scrollbar) */}
       {accounts.length > 0 && (
         <div
-          className="flex w-full gap-1.5 overflow-x-auto py-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+          className="flex w-full shrink-0 gap-1.5 overflow-x-auto py-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
           role="radiogroup"
           aria-label="Payment source"
         >
@@ -261,7 +261,7 @@ export function ExpenseKeypad({ onAmount, onClose, accounts, categories, keyword
       )}
 
       {/* 6. 3-Column Glass Numeric Keypad */}
-      <div className="flex w-full flex-col gap-2" role="grid" aria-label="Keypad">
+      <div className="flex w-full shrink-0 flex-col gap-2" role="grid" aria-label="Keypad">
         {keys.map((row) => (
           <div key={row.join("")} className="grid grid-cols-3 gap-2" role="row">
             {row.map((key) => (
@@ -286,7 +286,7 @@ export function ExpenseKeypad({ onAmount, onClose, accounts, categories, keyword
       </div>
 
       {/* 7. Cancel & Save Row */}
-      <div className="grid w-full grid-cols-2 gap-2.5 pt-1">
+      <div className="grid w-full shrink-0 grid-cols-2 gap-2.5 pt-1">
         <Button
           type="button"
           variant="glass"
