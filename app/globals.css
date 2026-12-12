@@ -205,6 +205,8 @@
   html {
     @apply font-sans;
     -webkit-tap-highlight-color: transparent;
+    -webkit-text-size-adjust: 100%;
+    touch-action: manipulation;
     scrollbar-width: none;
   }
   html::-webkit-scrollbar,

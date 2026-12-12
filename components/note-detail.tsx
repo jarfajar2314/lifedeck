@@ -70,7 +70,7 @@ export function NoteDetail({ note, open, onOpenChange, onUpdate, onDelete, onTog
           <textarea
             value={content}
             onChange={(e) => setContent(e.target.value)}
-            className="min-h-[160px] resize-none rounded-xl border border-border bg-transparent p-3 text-sm outline-none transition-colors focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
+            className="min-h-[160px] resize-none rounded-xl border border-border bg-transparent p-3 text-base md:text-sm outline-none transition-colors focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
             placeholder="Write something..."
             aria-label="Note content"
           />

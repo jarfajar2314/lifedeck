@@ -2,6 +2,7 @@
 
 import { useCallback, useState, useMemo } from "react"
 import Link from "next/link"
+import { motion } from "framer-motion"
 import { AppHeader } from "@/components/app-header"
 import { DashboardSummary } from "@/components/dashboard-summary"
 import { AccountCardDeck } from "@/components/account-card-deck"
@@ -201,13 +202,24 @@ export function Dashboard() {
       />
 
       <main id="main-content" className="mx-auto flex w-full max-w-2xl flex-1 flex-col gap-4 px-4 py-4">
-        <DashboardSummary
-          accounts={accounts}
-          transactions={transactions}
-          loading={accountsLoading || txLoading}
-        />
+        <motion.div
+          initial={{ opacity: 0, y: 18, scale: 0.97 }}
+          animate={{ opacity: 1, y: 0, scale: 1 }}
+          transition={{ type: "spring", stiffness: 380, damping: 22, delay: 0 }}
+        >
+          <DashboardSummary
+            accounts={accounts}
+            transactions={transactions}
+            loading={accountsLoading || txLoading}
+          />
+        </motion.div>
 
-        <section aria-labelledby="money-heading">
+        <motion.section
+          aria-labelledby="money-heading"
+          initial={{ opacity: 0, y: 18, scale: 0.97 }}
+          animate={{ opacity: 1, y: 0, scale: 1 }}
+          transition={{ type: "spring", stiffness: 380, damping: 22, delay: 0.06 }}
+        >
           <Card>
             <CardHeader className="flex flex-row items-center justify-between pb-2">
               <CardTitle id="money-heading" className="flex items-center gap-2 text-base">
@@ -220,26 +232,40 @@ export function Dashboard() {
                 >
                   See All <ArrowUpRight className="h-3 w-3" />
                 </Link>
-                <Button
-                  type="button"
-                  variant="glass"
-                  size="icon"
-                  onClick={() => setKeypadOpen(true)}
-                  className="border-accent-color/25 bg-accent-color/15 text-accent-color hover:bg-accent-color/25"
-                  aria-label="Add expense"
+                <motion.div
+                  whileHover={{ scale: 1.08 }}
+                  whileTap={{ scale: 0.82 }}
+                  transition={{ type: "spring", stiffness: 520, damping: 15 }}
                 >
-                  <Plus className="h-4 w-4" aria-hidden="true" />
-                </Button>
+                  <Button
+                    type="button"
+                    variant="glass"
+                    size="icon"
+                    onClick={() => {
+                      haptics.tap()
+                      setKeypadOpen(true)
+                    }}
+                    className="border-accent-color/25 bg-accent-color/15 text-accent-color hover:bg-accent-color/25 active:scale-100"
+                    aria-label="Add expense"
+                  >
+                    <Plus className="h-4 w-4" aria-hidden="true" />
+                  </Button>
+                </motion.div>
               </div>
             </CardHeader>
             <CardContent>
               <TransactionList spaceId={currentId} limit={5} accounts={accounts} categories={categories} />
             </CardContent>
           </Card>
-        </section>
+        </motion.section>
 
         {accounts.length > 0 || accountsLoading ? (
-          <section aria-labelledby="accounts-heading">
+          <motion.section
+            aria-labelledby="accounts-heading"
+            initial={{ opacity: 0, y: 18, scale: 0.97 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            transition={{ type: "spring", stiffness: 380, damping: 22, delay: 0.12 }}
+          >
             <Card>
               <CardHeader className="flex flex-row items-center justify-between pb-2">
                 <CardTitle id="accounts-heading" className="flex items-center gap-2 text-base">
@@ -279,10 +305,15 @@ export function Dashboard() {
                 )}
               </CardContent>
             </Card>
-          </section>
+          </motion.section>
         ) : null}
 
-        <section aria-labelledby="notes-heading">
+        <motion.section
+          aria-labelledby="notes-heading"
+          initial={{ opacity: 0, y: 18, scale: 0.97 }}
+          animate={{ opacity: 1, y: 0, scale: 1 }}
+          transition={{ type: "spring", stiffness: 380, damping: 22, delay: 0.18 }}
+        >
           <Card>
             <CardHeader className="pb-2">
               <CardTitle id="notes-heading" className="flex items-center gap-2 text-base">
@@ -293,7 +324,7 @@ export function Dashboard() {
               <NoteList spaceId={currentId} limit={5} />
             </CardContent>
           </Card>
-        </section>
+        </motion.section>
       </main>
 
       <CommandBar
@@ -307,7 +338,10 @@ export function Dashboard() {
       />
 
       <Drawer open={keypadOpen} onOpenChange={setKeypadOpen}>
-        <DrawerContent aria-label="Expense keypad">
+        <DrawerContent
+          aria-label="Expense keypad"
+          className="data-[swipe-axis=y]:[--drawer-content-max-height:calc(100dvh-env(safe-area-inset-top))] ease-[cubic-bezier(0.34,1.22,0.64,1)]"
+        >
           <ExpenseKeypad onAmount={handleKeypadExpense} onClose={() => setKeypadOpen(false)} accounts={accounts} categories={categories} keywordMap={keywordMap} />
         </DrawerContent>
       </Drawer>

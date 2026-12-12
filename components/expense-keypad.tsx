@@ -1,8 +1,8 @@
 "use client"
 
-import { useState, useCallback, useEffect, useMemo } from "react"
-import { motion } from "framer-motion"
-import { Delete } from "lucide-react"
+import { useState, useCallback, useEffect, useMemo, useRef } from "react"
+import { AnimatePresence, motion } from "framer-motion"
+import { Check, Delete } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { haptics } from "@/lib/haptics"
 import { Button } from "@/components/ui/button"
@@ -39,6 +39,14 @@ export function ExpenseKeypad({ onAmount, onClose, accounts, categories, keyword
     () => accounts.find((a) => a.isDefault)?.id ?? accounts[0]?.id
   )
   const [selectedCategoryId, setSelectedCategoryId] = useState<string | undefined>()
+  const [saved, setSaved] = useState(false)
+  const saveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+
+  useEffect(() => {
+    return () => {
+      if (saveTimerRef.current) clearTimeout(saveTimerRef.current)
+    }
+  }, [])
 
   useEffect(() => {
     if (!selectedAccountId && accounts.length > 0) {
@@ -66,6 +74,10 @@ export function ExpenseKeypad({ onAmount, onClose, accounts, categories, keyword
   }, [keywordMap, selectedCategoryId])
 
   const handleKey = useCallback((key: string) => {
+    if (saved) return
+    if (document.activeElement instanceof HTMLInputElement) {
+      document.activeElement.blur()
+    }
     haptics.tap()
     setDisplay((prev) => {
       if (key === "⌫") {
@@ -90,24 +102,32 @@ export function ExpenseKeypad({ onAmount, onClose, accounts, categories, keyword
       if (prev.length >= 12) return prev
       return prev + key
     })
-  }, [])
+  }, [saved])
 
   const numericAmount = parseFloat(display)
   const canSubmit = !isNaN(numericAmount) && numericAmount > 0
 
   const handleSubmit = useCallback(() => {
+    if (saved) return
     const num = parseFloat(display)
     if (!isNaN(num) && num > 0) {
       haptics.success()
-      onAmount(num, selectedAccountId, selectedCategoryId, note.trim() || undefined, txType)
-      setDisplay("")
-      setNote("")
+      setSaved(true)
+      saveTimerRef.current = setTimeout(() => {
+        onAmount(num, selectedAccountId, selectedCategoryId, note.trim() || undefined, txType)
+        setDisplay("")
+        setNote("")
+        setSaved(false)
+      }, 340)
     }
-  }, [display, note, onAmount, selectedAccountId, selectedCategoryId, txType])
+  }, [display, note, onAmount, saved, selectedAccountId, selectedCategoryId, txType])
 
   return (
-    <div
-      className="mx-auto flex w-full max-w-sm flex-col gap-3.5 px-4 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-2"
+    <motion.div
+      initial={{ opacity: 0, y: 24, scale: 0.96 }}
+      animate={{ opacity: 1, y: 0, scale: 1 }}
+      transition={{ type: "spring", stiffness: 420, damping: 22, mass: 0.85 }}
+      className="mx-auto flex min-h-0 w-full max-w-sm flex-col gap-3 overflow-y-auto px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-1 touch-manipulation"
       role="group"
       aria-label="Numeric keypad"
     >
@@ -115,7 +135,7 @@ export function ExpenseKeypad({ onAmount, onClose, accounts, categories, keyword
       <div
         role="radiogroup"
         aria-label="Transaction type"
-        className="grid w-full grid-cols-2 rounded-full glass-surface p-1"
+        className="grid w-full shrink-0 grid-cols-2 rounded-full glass-surface p-1"
       >
         {(["expense", "income"] as const).map((typeOpt) => {
           const active = txType === typeOpt
@@ -153,7 +173,7 @@ export function ExpenseKeypad({ onAmount, onClose, accounts, categories, keyword
       </div>
 
       {/* 2. Hero Amount Readout */}
-      <div className="flex h-16 w-full items-baseline justify-center gap-1" aria-live="polite" aria-atomic="true">
+      <div className="flex h-14 w-full shrink-0 items-baseline justify-center gap-1" aria-live="polite" aria-atomic="true">
         <span className="text-xl font-medium text-muted-foreground">
           {currencySymbol}
         </span>
@@ -171,15 +191,19 @@ export function ExpenseKeypad({ onAmount, onClose, accounts, categories, keyword
       <Input
         value={note}
         onChange={handleNoteChange}
+        onKeyDown={(e) => {
+          if (e.key === "Enter") e.currentTarget.blur()
+        }}
+        enterKeyHint="done"
         placeholder="Add a note..."
-        className="h-11 w-full rounded-2xl glass-surface border-0 px-4 text-sm shadow-none focus-visible:ring-2"
+        className="h-11 w-full shrink-0 rounded-2xl glass-surface border-0 px-4 text-base md:text-sm shadow-none focus-visible:ring-2"
         aria-label="Transaction note"
       />
 
       {/* 4. Category Chips (single-level pill, hidden scrollbar) */}
       {categories.length > 0 && (
         <div
-          className="flex w-full gap-1.5 overflow-x-auto py-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+          className="flex w-full shrink-0 gap-1.5 overflow-x-auto py-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
           role="radiogroup"
           aria-label="Category"
         >
@@ -216,7 +240,7 @@ export function ExpenseKeypad({ onAmount, onClose, accounts, categories, keyword
       {/* 5. Account Chips (single-level pill, hidden scrollbar) */}
       {accounts.length > 0 && (
         <div
-          className="flex w-full gap-1.5 overflow-x-auto py-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+          className="flex w-full shrink-0 gap-1.5 overflow-x-auto py-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
           role="radiogroup"
           aria-label="Payment source"
         >
@@ -254,53 +278,91 @@ export function ExpenseKeypad({ onAmount, onClose, accounts, categories, keyword
       )}
 
       {/* 6. 3-Column Glass Numeric Keypad */}
-      <div className="flex w-full flex-col gap-2" role="grid" aria-label="Keypad">
+      <div className="flex w-full shrink-0 flex-col gap-2" role="grid" aria-label="Keypad">
         {keys.map((row) => (
           <div key={row.join("")} className="grid grid-cols-3 gap-2" role="row">
             {row.map((key) => (
-              <Button
+              <motion.div
                 key={key}
-                type="button"
-                variant="glass"
-                onClick={() => handleKey(key)}
-                className={cn(
-                  "h-14 w-full rounded-2xl text-xl font-semibold",
-                  key === "⌫" && "text-muted-foreground",
-                  key === "000" && "text-base font-semibold"
-                )}
-                aria-label={key === "⌫" ? "Delete" : key === "." ? "Decimal point" : key}
+                whileTap={{ scale: 0.9 }}
+                transition={{ type: "spring", stiffness: 550, damping: 18 }}
                 role="gridcell"
               >
-                {key === "⌫" ? <Delete className="h-5 w-5" aria-hidden="true" /> : key}
-              </Button>
+                <Button
+                  type="button"
+                  variant="glass"
+                  onClick={() => handleKey(key)}
+                  className={cn(
+                    "h-[52px] w-full touch-manipulation select-none rounded-2xl text-xl font-semibold active:scale-100",
+                    key === "⌫" && "text-muted-foreground",
+                    key === "000" && "text-base font-semibold"
+                  )}
+                  aria-label={key === "⌫" ? "Delete" : key === "." ? "Decimal point" : key}
+                >
+                  {key === "⌫" ? <Delete className="h-5 w-5" aria-hidden="true" /> : key}
+                </Button>
+              </motion.div>
             ))}
           </div>
         ))}
       </div>
 
       {/* 7. Cancel & Save Row */}
-      <div className="grid w-full grid-cols-2 gap-2.5 pt-1">
+      <div className="grid w-full shrink-0 grid-cols-2 gap-2.5 pt-1">
         <Button
           type="button"
           variant="glass"
           size="lg"
           onClick={onClose}
+          disabled={saved}
           className="h-12 rounded-2xl text-muted-foreground"
           aria-label="Cancel and close keypad"
         >
           Cancel
         </Button>
-        <Button
-          type="button"
-          size="lg"
-          onClick={handleSubmit}
-          disabled={!canSubmit}
-          className="h-12 rounded-2xl"
-          aria-label={canSubmit ? `Save ${txType} of ${formatCurrency(numericAmount, currency)}` : `Save ${txType}`}
+        <motion.div
+          animate={saved ? { scale: [0.92, 1.05, 1] } : { scale: 1 }}
+          transition={{ duration: 0.3, times: [0, 0.45, 1], ease: "easeOut" }}
         >
-          Save
-        </Button>
+          <Button
+            type="button"
+            size="lg"
+            onClick={handleSubmit}
+            disabled={!canSubmit && !saved}
+            className={cn(
+              "h-12 w-full rounded-2xl transition-colors",
+              saved && "bg-success text-success-foreground shadow-[inset_0_1px_0_0_rgba(255,255,255,0.28),0_4px_14px_-4px_color-mix(in_oklch,var(--success)_45%,transparent)] hover:brightness-100"
+            )}
+            aria-label={saved ? "Saved" : canSubmit ? `Save ${txType} of ${formatCurrency(numericAmount, currency)}` : `Save ${txType}`}
+          >
+            <AnimatePresence mode="wait" initial={false}>
+              {saved ? (
+                <motion.span
+                  key="saved"
+                  initial={{ opacity: 0, scale: 0.6 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  exit={{ opacity: 0, scale: 0.8 }}
+                  transition={{ type: "spring", stiffness: 520, damping: 20 }}
+                  className="inline-flex items-center gap-1.5"
+                >
+                  <Check className="h-4 w-4 stroke-[2.5]" aria-hidden="true" />
+                  <span>Saved</span>
+                </motion.span>
+              ) : (
+                <motion.span
+                  key="save"
+                  initial={{ opacity: 0, scale: 0.9 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  exit={{ opacity: 0, scale: 0.8 }}
+                  transition={{ duration: 0.12 }}
+                >
+                  Save
+                </motion.span>
+              )}
+            </AnimatePresence>
+          </Button>
+        </motion.div>
       </div>
-    </div>
+    </motion.div>
   )
 }
