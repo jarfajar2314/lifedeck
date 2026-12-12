@@ -92,7 +92,7 @@ export function DashboardSummary({ accounts, transactions, loading }: DashboardS
                 totalBalance < 0 ? "text-destructive" : "text-foreground"
               )}
             >
-              <AnimatedCurrency value={totalBalance} currency={currency} />
+              <AnimatedCurrency value={totalBalance} currency={currency} variant="rolling" />
             </p>
           )}
         </div>
