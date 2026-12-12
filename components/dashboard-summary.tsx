@@ -1,11 +1,12 @@
 "use client"
 
-import { useMemo } from "react"
+import { useEffect, useMemo, useRef, useState } from "react"
 import Link from "next/link"
+import { motion } from "framer-motion"
 import { ArrowUpRight, TrendingDown, TrendingUp } from "lucide-react"
 import { Skeleton } from "@/components/ui/skeleton"
+import { AnimatedCurrency } from "@/components/animated-currency"
 import { useCurrency } from "@/hooks/use-currency"
-import { formatCurrency } from "@/lib/currency"
 import { cn } from "@/lib/utils"
 import type { Account, Transaction } from "@/lib/db"
 
@@ -36,10 +37,34 @@ export function DashboardSummary({ accounts, transactions, loading }: DashboardS
     return { totalBalance: balance, monthlyIncome: income, monthlyExpense: expense }
   }, [accounts, transactions])
 
+  const prevBalanceRef = useRef<number | null>(null)
+  const [pulse, setPulse] = useState<"income" | "expense" | null>(null)
+
+  useEffect(() => {
+    if (loading) return
+    if (prevBalanceRef.current === null) {
+      prevBalanceRef.current = totalBalance
+      return
+    }
+    if (prevBalanceRef.current !== totalBalance) {
+      const dir = totalBalance > prevBalanceRef.current ? "income" : "expense"
+      prevBalanceRef.current = totalBalance
+      setPulse(dir)
+      const timer = setTimeout(() => setPulse(null), 650)
+      return () => clearTimeout(timer)
+    }
+  }, [totalBalance, loading])
+
   return (
     <section aria-label="Financial summary">
-      <div
-        className="relative overflow-hidden rounded-3xl glass-floating p-5"
+      <motion.div
+        animate={pulse ? { scale: [1, 1.015, 1] } : { scale: 1 }}
+        transition={{ duration: 0.35, times: [0, 0.4, 1], ease: "easeOut" }}
+        className={cn(
+          "relative overflow-hidden rounded-3xl glass-floating p-5 transition-shadow duration-300",
+          pulse === "income" && "ring-1 ring-success/40",
+          pulse === "expense" && "ring-1 ring-destructive/35"
+        )}
         style={{
           backgroundImage:
             "radial-gradient(85% 90% at 0% 0%, color-mix(in oklch, var(--accent-color) 16%, transparent), transparent 65%)",
@@ -67,13 +92,18 @@ export function DashboardSummary({ accounts, transactions, loading }: DashboardS
                 totalBalance < 0 ? "text-destructive" : "text-foreground"
               )}
             >
-              {formatCurrency(totalBalance, currency)}
+              <AnimatedCurrency value={totalBalance} currency={currency} />
             </p>
           )}
         </div>
 
         <div className="mt-4 grid grid-cols-2 gap-2.5">
-          <div className="flex items-center gap-2.5 rounded-2xl bg-foreground/[0.04] px-3 py-2.5 ring-1 ring-border/50">
+          <div
+            className={cn(
+              "flex items-center gap-2.5 rounded-2xl bg-foreground/[0.04] px-3 py-2.5 ring-1 ring-border/50 transition-colors duration-300",
+              pulse === "income" && "bg-success/10 ring-success/40"
+            )}
+          >
             <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-success/15 text-success">
               <TrendingUp className="h-4 w-4" aria-hidden="true" />
             </div>
@@ -83,13 +113,18 @@ export function DashboardSummary({ accounts, transactions, loading }: DashboardS
                 <Skeleton className="mt-1 h-4 w-20" />
               ) : (
                 <p className="truncate text-sm font-semibold tabular-nums text-success">
-                  {formatCurrency(monthlyIncome, currency, { signed: true })}
+                  <AnimatedCurrency value={monthlyIncome} currency={currency} signed />
                 </p>
               )}
             </div>
           </div>
 
-          <div className="flex items-center gap-2.5 rounded-2xl bg-foreground/[0.04] px-3 py-2.5 ring-1 ring-border/50">
+          <div
+            className={cn(
+              "flex items-center gap-2.5 rounded-2xl bg-foreground/[0.04] px-3 py-2.5 ring-1 ring-border/50 transition-colors duration-300",
+              pulse === "expense" && "bg-destructive/10 ring-destructive/35"
+            )}
+          >
             <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-destructive/15 text-destructive">
               <TrendingDown className="h-4 w-4" aria-hidden="true" />
             </div>
@@ -99,13 +134,13 @@ export function DashboardSummary({ accounts, transactions, loading }: DashboardS
                 <Skeleton className="mt-1 h-4 w-20" />
               ) : (
                 <p className="truncate text-sm font-semibold tabular-nums text-destructive">
-                  {formatCurrency(-monthlyExpense, currency)}
+                  <AnimatedCurrency value={-monthlyExpense} currency={currency} />
                 </p>
               )}
             </div>
           </div>
         </div>
-      </div>
+      </motion.div>
     </section>
   )
 }

@@ -1,8 +1,8 @@
 "use client"
 
-import { useState, useCallback, useEffect, useMemo } from "react"
-import { motion } from "framer-motion"
-import { Delete } from "lucide-react"
+import { useState, useCallback, useEffect, useMemo, useRef } from "react"
+import { AnimatePresence, motion } from "framer-motion"
+import { Check, Delete } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { haptics } from "@/lib/haptics"
 import { Button } from "@/components/ui/button"
@@ -39,6 +39,14 @@ export function ExpenseKeypad({ onAmount, onClose, accounts, categories, keyword
     () => accounts.find((a) => a.isDefault)?.id ?? accounts[0]?.id
   )
   const [selectedCategoryId, setSelectedCategoryId] = useState<string | undefined>()
+  const [saved, setSaved] = useState(false)
+  const saveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+
+  useEffect(() => {
+    return () => {
+      if (saveTimerRef.current) clearTimeout(saveTimerRef.current)
+    }
+  }, [])
 
   useEffect(() => {
     if (!selectedAccountId && accounts.length > 0) {
@@ -66,6 +74,7 @@ export function ExpenseKeypad({ onAmount, onClose, accounts, categories, keyword
   }, [keywordMap, selectedCategoryId])
 
   const handleKey = useCallback((key: string) => {
+    if (saved) return
     if (document.activeElement instanceof HTMLInputElement) {
       document.activeElement.blur()
     }
@@ -93,20 +102,25 @@ export function ExpenseKeypad({ onAmount, onClose, accounts, categories, keyword
       if (prev.length >= 12) return prev
       return prev + key
     })
-  }, [])
+  }, [saved])
 
   const numericAmount = parseFloat(display)
   const canSubmit = !isNaN(numericAmount) && numericAmount > 0
 
   const handleSubmit = useCallback(() => {
+    if (saved) return
     const num = parseFloat(display)
     if (!isNaN(num) && num > 0) {
       haptics.success()
-      onAmount(num, selectedAccountId, selectedCategoryId, note.trim() || undefined, txType)
-      setDisplay("")
-      setNote("")
+      setSaved(true)
+      saveTimerRef.current = setTimeout(() => {
+        onAmount(num, selectedAccountId, selectedCategoryId, note.trim() || undefined, txType)
+        setDisplay("")
+        setNote("")
+        setSaved(false)
+      }, 340)
     }
-  }, [display, note, onAmount, selectedAccountId, selectedCategoryId, txType])
+  }, [display, note, onAmount, saved, selectedAccountId, selectedCategoryId, txType])
 
   return (
     <motion.div
@@ -300,21 +314,54 @@ export function ExpenseKeypad({ onAmount, onClose, accounts, categories, keyword
           variant="glass"
           size="lg"
           onClick={onClose}
+          disabled={saved}
           className="h-12 rounded-2xl text-muted-foreground"
           aria-label="Cancel and close keypad"
         >
           Cancel
         </Button>
-        <Button
-          type="button"
-          size="lg"
-          onClick={handleSubmit}
-          disabled={!canSubmit}
-          className="h-12 rounded-2xl"
-          aria-label={canSubmit ? `Save ${txType} of ${formatCurrency(numericAmount, currency)}` : `Save ${txType}`}
+        <motion.div
+          animate={saved ? { scale: [0.92, 1.05, 1] } : { scale: 1 }}
+          transition={{ duration: 0.3, times: [0, 0.45, 1], ease: "easeOut" }}
         >
-          Save
-        </Button>
+          <Button
+            type="button"
+            size="lg"
+            onClick={handleSubmit}
+            disabled={!canSubmit && !saved}
+            className={cn(
+              "h-12 w-full rounded-2xl transition-colors",
+              saved && "bg-success text-success-foreground shadow-[inset_0_1px_0_0_rgba(255,255,255,0.28),0_4px_14px_-4px_color-mix(in_oklch,var(--success)_45%,transparent)] hover:brightness-100"
+            )}
+            aria-label={saved ? "Saved" : canSubmit ? `Save ${txType} of ${formatCurrency(numericAmount, currency)}` : `Save ${txType}`}
+          >
+            <AnimatePresence mode="wait" initial={false}>
+              {saved ? (
+                <motion.span
+                  key="saved"
+                  initial={{ opacity: 0, scale: 0.6 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  exit={{ opacity: 0, scale: 0.8 }}
+                  transition={{ type: "spring", stiffness: 520, damping: 20 }}
+                  className="inline-flex items-center gap-1.5"
+                >
+                  <Check className="h-4 w-4 stroke-[2.5]" aria-hidden="true" />
+                  <span>Saved</span>
+                </motion.span>
+              ) : (
+                <motion.span
+                  key="save"
+                  initial={{ opacity: 0, scale: 0.9 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  exit={{ opacity: 0, scale: 0.8 }}
+                  transition={{ duration: 0.12 }}
+                >
+                  Save
+                </motion.span>
+              )}
+            </AnimatePresence>
+          </Button>
+        </motion.div>
       </div>
     </motion.div>
   )

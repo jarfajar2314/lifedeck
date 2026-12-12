@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useMemo } from "react"
+import { useEffect, useMemo, useRef, useState } from "react"
 import { AnimatePresence, motion } from "framer-motion"
 import { useTransactions } from "@/hooks/use-db"
 import { cn } from "@/lib/utils"
@@ -59,6 +59,46 @@ export function TransactionList({ spaceId, limit, accounts, categories, accountF
   const [selectedTransfer, setSelectedTransfer] = useState<MergedTransfer | null>(null)
   const [confirmDeleteTransfer, setConfirmDeleteTransfer] = useState(false)
   const [deletingTransfer, setDeletingTransfer] = useState(false)
+  const seenIdsRef = useRef<Set<string> | null>(null)
+  const highlightTimersRef = useRef<ReturnType<typeof setTimeout>[]>([])
+  const [highlightedIds, setHighlightedIds] = useState<Set<string>>(() => new Set())
+
+  useEffect(() => {
+    seenIdsRef.current = null
+    setHighlightedIds(new Set())
+  }, [spaceId])
+
+  useEffect(() => {
+    return () => {
+      highlightTimersRef.current.forEach(clearTimeout)
+    }
+  }, [])
+
+  useEffect(() => {
+    if (loading) return
+    if (seenIdsRef.current === null) {
+      seenIdsRef.current = new Set(items.map((t) => t.id))
+      return
+    }
+    const added = items.filter((t) => !seenIdsRef.current!.has(t.id))
+    if (added.length === 0) return
+
+    for (const t of added) seenIdsRef.current.add(t.id)
+    const addedIds = added.map((t) => t.id)
+    setHighlightedIds((prev) => {
+      const next = new Set(prev)
+      for (const id of addedIds) next.add(id)
+      return next
+    })
+    const timer = setTimeout(() => {
+      setHighlightedIds((prev) => {
+        const next = new Set(prev)
+        for (const id of addedIds) next.delete(id)
+        return next
+      })
+    }, 950)
+    highlightTimersRef.current.push(timer)
+  }, [items, loading])
 
   async function handleDeleteTransfer() {
     if (!selectedTransfer) return
@@ -262,8 +302,17 @@ export function TransactionList({ spaceId, limit, accounts, categories, accountF
                   >
                     <button
                       onClick={() => setSelectedTransfer(row)}
-                      className="flex w-full items-center justify-between rounded-xl px-3 py-2.5 transition-[transform,background-color] duration-200 ease-[cubic-bezier(0.34,1.56,0.64,1)] hover:bg-secondary/50 active:scale-[0.97]"
+                      className="relative flex w-full items-center justify-between overflow-hidden rounded-xl px-3 py-2.5 transition-[transform,background-color] duration-200 ease-[cubic-bezier(0.34,1.56,0.64,1)] hover:bg-secondary/50 active:scale-[0.97]"
                     >
+                      {highlightedIds.has(row.id) && (
+                        <motion.span
+                          aria-hidden="true"
+                          initial={{ opacity: 0.24 }}
+                          animate={{ opacity: 0 }}
+                          transition={{ duration: 0.9, ease: "easeOut" }}
+                          className="pointer-events-none absolute inset-0 rounded-xl bg-accent-color"
+                        />
+                      )}
                       <div className="flex items-center gap-3">
                         <div className="flex h-8 w-8 items-center justify-center rounded-full bg-muted text-xs font-bold text-muted-foreground" aria-hidden="true">
                           ↔
@@ -301,8 +350,20 @@ export function TransactionList({ spaceId, limit, accounts, categories, accountF
                 >
                   <button
                     onClick={() => setSelected(tx)}
-                    className="flex w-full items-center justify-between rounded-xl px-3 py-2.5 transition-[transform,background-color] duration-200 ease-[cubic-bezier(0.34,1.56,0.64,1)] hover:bg-secondary/50 active:scale-[0.97]"
+                    className="relative flex w-full items-center justify-between overflow-hidden rounded-xl px-3 py-2.5 transition-[transform,background-color] duration-200 ease-[cubic-bezier(0.34,1.56,0.64,1)] hover:bg-secondary/50 active:scale-[0.97]"
                   >
+                    {highlightedIds.has(tx.id) && (
+                      <motion.span
+                        aria-hidden="true"
+                        initial={{ opacity: 0.24 }}
+                        animate={{ opacity: 0 }}
+                        transition={{ duration: 0.9, ease: "easeOut" }}
+                        className={cn(
+                          "pointer-events-none absolute inset-0 rounded-xl",
+                          tx.type === "transfer" ? "bg-accent-color" : inflow ? "bg-success" : "bg-destructive"
+                        )}
+                      />
+                    )}
                     <div className="flex items-center gap-3">
                       <div
                         className={cn(
