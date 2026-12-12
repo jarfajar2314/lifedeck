@@ -66,6 +66,9 @@ export function ExpenseKeypad({ onAmount, onClose, accounts, categories, keyword
   }, [keywordMap, selectedCategoryId])
 
   const handleKey = useCallback((key: string) => {
+    if (document.activeElement instanceof HTMLInputElement) {
+      document.activeElement.blur()
+    }
     haptics.tap()
     setDisplay((prev) => {
       if (key === "⌫") {
@@ -107,7 +110,7 @@ export function ExpenseKeypad({ onAmount, onClose, accounts, categories, keyword
 
   return (
     <div
-      className="mx-auto flex w-full max-w-sm flex-col gap-3.5 px-4 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-2"
+      className="mx-auto flex min-h-0 w-full max-w-sm flex-col gap-3.5 overflow-y-auto px-4 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-2 touch-manipulation"
       role="group"
       aria-label="Numeric keypad"
     >
@@ -171,8 +174,12 @@ export function ExpenseKeypad({ onAmount, onClose, accounts, categories, keyword
       <Input
         value={note}
         onChange={handleNoteChange}
+        onKeyDown={(e) => {
+          if (e.key === "Enter") e.currentTarget.blur()
+        }}
+        enterKeyHint="done"
         placeholder="Add a note..."
-        className="h-11 w-full rounded-2xl glass-surface border-0 px-4 text-sm shadow-none focus-visible:ring-2"
+        className="h-11 w-full rounded-2xl glass-surface border-0 px-4 text-base md:text-sm shadow-none focus-visible:ring-2"
         aria-label="Transaction note"
       />
 
@@ -264,7 +271,7 @@ export function ExpenseKeypad({ onAmount, onClose, accounts, categories, keyword
                 variant="glass"
                 onClick={() => handleKey(key)}
                 className={cn(
-                  "h-14 w-full rounded-2xl text-xl font-semibold",
+                  "h-14 w-full touch-manipulation select-none rounded-2xl text-xl font-semibold",
                   key === "⌫" && "text-muted-foreground",
                   key === "000" && "text-base font-semibold"
                 )}

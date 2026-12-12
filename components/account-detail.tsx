@@ -114,7 +114,7 @@ export function AccountDetail({ account, open, onOpenChange, accounts, spaceId }
                 <Input
                   value={editName}
                   onChange={(e) => setEditName(e.target.value)}
-                  className="h-8 text-sm flex-1"
+                  className="h-8 text-base md:text-sm flex-1"
                   autoFocus
                   onKeyDown={(e) => { if (e.key === "Enter") handleSaveName() }}
                 />
@@ -150,14 +150,14 @@ export function AccountDetail({ account, open, onOpenChange, accounts, spaceId }
                   placeholder="Amount"
                   type="text"
                   inputMode="decimal"
-                  className="h-10 text-sm"
+                  className="h-10 text-base md:text-sm"
                   autoFocus
                 />
                 <Input
                   value={incomeNote}
                   onChange={(e) => setIncomeNote(e.target.value)}
                   placeholder="Note (optional)"
-                  className="h-10 text-sm"
+                  className="h-10 text-base md:text-sm"
                 />
                 <div className="flex gap-2">
                   <Button size="sm" onClick={handleAddIncome} disabled={!incomeAmount || isNaN(parseFloat(incomeAmount))} className="flex-1">
@@ -186,7 +186,7 @@ export function AccountDetail({ account, open, onOpenChange, accounts, spaceId }
                   placeholder="Amount"
                   type="text"
                   inputMode="decimal"
-                  className="text-sm"
+                  className="text-base md:text-sm"
                   autoFocus
                 />
                 <Select value={transferTargetId} onValueChange={(v) => setTransferTargetId(v ?? "")}>
@@ -210,7 +210,7 @@ export function AccountDetail({ account, open, onOpenChange, accounts, spaceId }
                   value={transferNote}
                   onChange={(e) => setTransferNote(e.target.value)}
                   placeholder="Note (optional)"
-                  className="text-sm"
+                  className="text-base md:text-sm"
                 />
                 <div className="flex gap-2">
                   <Button size="sm" onClick={handleTransfer} disabled={!transferAmount || isNaN(parseFloat(transferAmount)) || !transferTargetId} className="flex-1">

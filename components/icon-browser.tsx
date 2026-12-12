@@ -37,7 +37,7 @@ export function IconBrowser({ value, onChange, onClose }: IconBrowserProps) {
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           placeholder="Search icons..."
-          className="h-9 text-sm flex-1"
+          className="h-9 text-base md:text-sm flex-1"
           autoFocus
         />
       </div>

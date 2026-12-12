@@ -59,7 +59,7 @@ export function NoteList({ spaceId, limit }: NoteListProps) {
               value={content}
               onChange={(e) => setContent(e.target.value)}
               placeholder="Write a note..."
-              className="min-h-[80px] resize-none bg-transparent text-sm outline-none"
+              className="min-h-[80px] resize-none bg-transparent text-base md:text-sm outline-none"
               rows={3}
               aria-label="Note content"
               autoFocus
