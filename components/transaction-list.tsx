@@ -233,16 +233,17 @@ export function TransactionList({ spaceId, limit, accounts, categories, accountF
           </div>
         </div>
         <ul className="flex flex-col gap-0.5" aria-label="Transaction list">
-          <AnimatePresence initial={false}>
+          <AnimatePresence>
             {displayed.map((row, i) => {
               if ("isHeader" in row) {
                 return (
                   <motion.li
                     key={row.id}
                     layout
-                    initial={{ opacity: 0 }}
-                    animate={{ opacity: 1 }}
+                    initial={{ opacity: 0, y: 10 }}
+                    animate={{ opacity: 1, y: 0 }}
                     exit={{ opacity: 0, transition: { duration: 0.1 } }}
+                    transition={{ type: "spring", stiffness: 420, damping: 26, delay: Math.min(i, 12) * 0.04 }}
                     className="px-2 pt-3 pb-1 text-xs font-semibold text-muted-foreground first:pt-1"
                   >
                     {row.label}
@@ -254,10 +255,10 @@ export function TransactionList({ spaceId, limit, accounts, categories, accountF
                   <motion.li
                     key={row.id}
                     layout
-                    initial={{ opacity: 0, y: 8 }}
-                    animate={{ opacity: 1, y: 0 }}
+                    initial={{ opacity: 0, y: 16, scale: 0.96 }}
+                    animate={{ opacity: 1, y: 0, scale: 1 }}
                     exit={{ opacity: 0, x: -24, transition: { duration: 0.15 } }}
-                    transition={{ duration: 0.18, delay: i * 0.02 }}
+                    transition={{ type: "spring", stiffness: 400, damping: 22, mass: 0.85, delay: Math.min(i, 12) * 0.045 }}
                   >
                     <button
                       onClick={() => setSelectedTransfer(row)}
@@ -293,10 +294,10 @@ export function TransactionList({ spaceId, limit, accounts, categories, accountF
                 <motion.li
                   key={tx.id}
                   layout
-                  initial={{ opacity: 0, y: 8 }}
-                  animate={{ opacity: 1, y: 0 }}
+                  initial={{ opacity: 0, y: 16, scale: 0.96 }}
+                  animate={{ opacity: 1, y: 0, scale: 1 }}
                   exit={{ opacity: 0, x: -24, transition: { duration: 0.15 } }}
-                  transition={{ duration: 0.18, delay: i * 0.02 }}
+                  transition={{ type: "spring", stiffness: 400, damping: 22, mass: 0.85, delay: Math.min(i, 12) * 0.045 }}
                 >
                   <button
                     onClick={() => setSelected(tx)}

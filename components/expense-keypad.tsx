@@ -109,8 +109,11 @@ export function ExpenseKeypad({ onAmount, onClose, accounts, categories, keyword
   }, [display, note, onAmount, selectedAccountId, selectedCategoryId, txType])
 
   return (
-    <div
-      className="mx-auto flex min-h-0 w-full max-w-sm flex-col gap-3.5 overflow-y-auto px-4 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-2 touch-manipulation"
+    <motion.div
+      initial={{ opacity: 0, y: 24, scale: 0.96 }}
+      animate={{ opacity: 1, y: 0, scale: 1 }}
+      transition={{ type: "spring", stiffness: 420, damping: 22, mass: 0.85 }}
+      className="mx-auto flex min-h-0 w-full max-w-sm flex-col gap-3 overflow-y-auto px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-1 touch-manipulation"
       role="group"
       aria-label="Numeric keypad"
     >
@@ -156,7 +159,7 @@ export function ExpenseKeypad({ onAmount, onClose, accounts, categories, keyword
       </div>
 
       {/* 2. Hero Amount Readout */}
-      <div className="flex h-16 w-full shrink-0 items-baseline justify-center gap-1" aria-live="polite" aria-atomic="true">
+      <div className="flex h-14 w-full shrink-0 items-baseline justify-center gap-1" aria-live="polite" aria-atomic="true">
         <span className="text-xl font-medium text-muted-foreground">
           {currencySymbol}
         </span>
@@ -265,21 +268,26 @@ export function ExpenseKeypad({ onAmount, onClose, accounts, categories, keyword
         {keys.map((row) => (
           <div key={row.join("")} className="grid grid-cols-3 gap-2" role="row">
             {row.map((key) => (
-              <Button
+              <motion.div
                 key={key}
-                type="button"
-                variant="glass"
-                onClick={() => handleKey(key)}
-                className={cn(
-                  "h-14 w-full touch-manipulation select-none rounded-2xl text-xl font-semibold",
-                  key === "⌫" && "text-muted-foreground",
-                  key === "000" && "text-base font-semibold"
-                )}
-                aria-label={key === "⌫" ? "Delete" : key === "." ? "Decimal point" : key}
+                whileTap={{ scale: 0.9 }}
+                transition={{ type: "spring", stiffness: 550, damping: 18 }}
                 role="gridcell"
               >
-                {key === "⌫" ? <Delete className="h-5 w-5" aria-hidden="true" /> : key}
-              </Button>
+                <Button
+                  type="button"
+                  variant="glass"
+                  onClick={() => handleKey(key)}
+                  className={cn(
+                    "h-[52px] w-full touch-manipulation select-none rounded-2xl text-xl font-semibold active:scale-100",
+                    key === "⌫" && "text-muted-foreground",
+                    key === "000" && "text-base font-semibold"
+                  )}
+                  aria-label={key === "⌫" ? "Delete" : key === "." ? "Decimal point" : key}
+                >
+                  {key === "⌫" ? <Delete className="h-5 w-5" aria-hidden="true" /> : key}
+                </Button>
+              </motion.div>
             ))}
           </div>
         ))}
@@ -308,6 +316,6 @@ export function ExpenseKeypad({ onAmount, onClose, accounts, categories, keyword
           Save
         </Button>
       </div>
-    </div>
+    </motion.div>
   )
 }
