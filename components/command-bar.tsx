@@ -191,7 +191,7 @@ export function CommandBar({ onExpense, onIncome, onTransfer, onTask, onNote, ac
           </div>
         )}
         <div className="flex items-center gap-2 rounded-full glass-floating p-1.5 pl-4">
-          <div className="relative flex-1">
+          <div className="relative min-w-0 flex-1">
             <Input
               ref={inputRef}
               value={value}
@@ -202,7 +202,10 @@ export function CommandBar({ onExpense, onIncome, onTransfer, onTask, onNote, ac
               }}
               onKeyDown={handleKeyDown}
               placeholder="25k lunch @gopay · todo · note"
-              className="h-11 border-0 bg-transparent px-0 pr-20 text-base shadow-none focus-visible:border-0 focus-visible:ring-0"
+              className={cn(
+                "h-11 border-0 bg-transparent px-0 text-base shadow-none focus-visible:border-0 focus-visible:ring-0",
+                hint ? "pr-20" : "pr-2"
+              )}
               aria-label="Type a command: expense, income, transfer, task, or note"
               aria-describedby="command-hint"
               autoComplete="off"
