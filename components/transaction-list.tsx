@@ -241,6 +241,8 @@ export function TransactionList({ spaceId, limit, accounts, categories, accountF
     )
   }
 
+  const liveSelected = selected ? items.find((t) => t.id === selected.id) ?? selected : null
+
   return (
     <>
       <div className="flex flex-col gap-1" role="region" aria-label="Transactions">
@@ -411,7 +413,7 @@ export function TransactionList({ spaceId, limit, accounts, categories, accountF
       </div>
 
       <TransactionDetail
-        transaction={selected}
+        transaction={liveSelected}
         open={selected !== null}
         onOpenChange={(v) => { if (!v) setSelected(null) }}
         onUpdate={update}

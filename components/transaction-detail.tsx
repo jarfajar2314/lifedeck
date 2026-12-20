@@ -9,7 +9,7 @@ import { toast } from "sonner"
 import { type Transaction, type Account, type Category } from "@/lib/db"
 import { CheckIcon, PencilIcon, Trash2Icon, XIcon } from "lucide-react"
 import { CategoryBadge } from "@/components/category-badge"
-import { AccountBadge } from "@/components/account-badge"
+import { AccountBadge, AccountIcon } from "@/components/account-badge"
 import { PhosphorIcon, hasPhosphorIcon } from "@/components/phosphor-icon"
 import { useCurrency } from "@/hooks/use-currency"
 import { formatCurrency, getCurrencySymbol } from "@/lib/currency"
@@ -36,6 +36,7 @@ export function TransactionDetail({ transaction, open, onOpenChange, onUpdate, o
   const [type, setType] = useState<"expense" | "income" | "transfer">("expense")
   const [amount, setAmount] = useState("")
   const [note, setNote] = useState("")
+  const [accountId, setAccountId] = useState<string>("")
   const [categoryId, setCategoryId] = useState<string>("")
 
   // Keep rendering the last-selected transaction while the sheet plays its
@@ -53,6 +54,7 @@ export function TransactionDetail({ transaction, open, onOpenChange, onUpdate, o
     setType(tx.type)
     setAmount(tx.amount.toString())
     setNote(tx.note ?? "")
+    setAccountId(tx.accountId ?? "")
     setCategoryId(tx.categoryId ?? "")
     setEditing(true)
     setConfirmDelete(false)
@@ -66,7 +68,13 @@ export function TransactionDetail({ transaction, open, onOpenChange, onUpdate, o
       return
     }
     setSaving(true)
-    await onUpdate(tx.id, { type, amount: parsed, note: note || undefined, categoryId: categoryId || undefined })
+    await onUpdate(tx.id, {
+      type,
+      amount: parsed,
+      note: note || undefined,
+      accountId: accountId || undefined,
+      categoryId: categoryId || undefined,
+    })
     toast("Transaction updated")
     setSaving(false)
     setEditing(false)
@@ -132,6 +140,53 @@ export function TransactionDetail({ transaction, open, onOpenChange, onUpdate, o
                 onChange={(e) => setAmount(e.target.value)}
                 placeholder="0"
               />
+            </div>
+            <div className="flex flex-col gap-1.5">
+              <label className="text-xs text-muted-foreground">Account</label>
+              <Select value={accountId} onValueChange={(v) => setAccountId(v ?? "")}>
+                <SelectTrigger className="w-full">
+                  <SelectValue placeholder="Select account">
+                    {(() => {
+                      if (!accountId) return "None"
+                      const selectedAcc = accounts?.find((a) => a.id === accountId)
+                      if (!selectedAcc) return "Select account"
+                      const color = selectedAcc.color || "#6B7280"
+                      return (
+                        <span className="flex items-center gap-2">
+                          <span
+                            className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full"
+                            style={{ backgroundColor: `${color}20`, color }}
+                            aria-hidden="true"
+                          >
+                            <AccountIcon icon={selectedAcc.icon} className="h-3.5 w-3.5" />
+                          </span>
+                          {selectedAcc.name}
+                        </span>
+                      )
+                    })()}
+                  </SelectValue>
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="" label="None">None</SelectItem>
+                  {accounts?.map((acc) => {
+                    const color = acc.color || "#6B7280"
+                    return (
+                      <SelectItem key={acc.id} value={acc.id} label={acc.name}>
+                        <span className="flex items-center gap-2">
+                          <span
+                            className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full"
+                            style={{ backgroundColor: `${color}20`, color }}
+                            aria-hidden="true"
+                          >
+                            <AccountIcon icon={acc.icon} className="h-3.5 w-3.5" />
+                          </span>
+                          {acc.name}
+                        </span>
+                      </SelectItem>
+                    )
+                  })}
+                </SelectContent>
+              </Select>
             </div>
             <div className="flex flex-col gap-1.5">
               <label className="text-xs text-muted-foreground">Category</label>
