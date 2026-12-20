@@ -208,6 +208,7 @@ export function Dashboard() {
           transition={{ type: "spring", stiffness: 380, damping: 22, delay: 0 }}
         >
           <DashboardSummary
+            spaceId={currentId}
             accounts={accounts}
             transactions={transactions}
             loading={accountsLoading || txLoading}

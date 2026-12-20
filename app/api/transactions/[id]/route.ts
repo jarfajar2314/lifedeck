@@ -46,10 +46,10 @@ export async function PUT(request: Request, { params }: { params: Promise<{ id: 
     }
 
     // Apply new balance effect
-    const newAccountId = body.accountId as string | undefined
-    const newAmount = Number(body.amount) || 0
-    const newType = body.type as string
-    const newDirection = body.transferDirection as string | undefined
+    const newAccountId = ("accountId" in body ? body.accountId : oldRow.account_id) as string | null | undefined
+    const newAmount = "amount" in body ? (Number(body.amount) || 0) : oldAmount
+    const newType = ("type" in body ? body.type : oldRow.type) as string
+    const newDirection = ("transferDirection" in body ? body.transferDirection : oldRow.transfer_direction) as string | null | undefined
     if (newAccountId && newAmount > 0) {
       const newSign = getTransactionSign(newType, newDirection)
       if (newSign !== 0) {

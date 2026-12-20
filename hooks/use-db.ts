@@ -57,8 +57,13 @@ export function useTransactions(spaceId: string) {
         const existing = items.find((i) => i.id === id)
         if (!existing) return { items }
         const merged = { ...existing, ...updates }
-        return { items: items.map((i) => (i.id === id ? merged : i)), record: merged as unknown as Record<string, unknown> }
+        const record: Record<string, unknown> = { ...merged }
+        if ("accountId" in updates && updates.accountId === undefined) record.accountId = null
+        if ("categoryId" in updates && updates.categoryId === undefined) record.categoryId = null
+        if ("note" in updates && updates.note === undefined) record.note = null
+        return { items: items.map((i) => (i.id === id ? merged : i)), record }
       })
+      store.invalidate(["accounts"])
     } catch {
       toast.error(GENERIC_SAVE_ERROR)
     }
