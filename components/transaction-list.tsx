@@ -342,21 +342,23 @@ export function TransactionList({ spaceId, limit, accounts, categories, accountF
                         </div>
                         <div className="min-w-0 text-left">
                           <p className="text-sm font-medium">{row.note || "Transfer"}</p>
-                          <div className="flex flex-wrap items-center gap-1.5">
+                          <div className="flex flex-wrap items-center gap-x-1.5 gap-y-1">
                             <time className="text-[10px] text-muted-foreground" dateTime={new Date(row.loggedAt).toISOString()}>
                               {new Date(row.loggedAt).toLocaleDateString()}
                             </time>
-                            {accountMap.has(row.sourceId) ? (
-                              <AccountBadge account={accountMap.get(row.sourceId)!} size="md" />
-                            ) : (
-                              <span className="text-[10px] text-muted-foreground/60">{row.fromName}</span>
-                            )}
-                            <span className="text-[10px] text-muted-foreground/60" aria-hidden="true">→</span>
-                            {accountMap.has(row.targetId) ? (
-                              <AccountBadge account={accountMap.get(row.targetId)!} size="md" />
-                            ) : (
-                              <span className="text-[10px] text-muted-foreground/60">{row.toName}</span>
-                            )}
+                            <span className="inline-flex items-center gap-1 whitespace-nowrap">
+                              {accountMap.has(row.sourceId) ? (
+                                <AccountBadge account={accountMap.get(row.sourceId)!} size="xs" />
+                              ) : (
+                                <span className="text-[10px] text-muted-foreground/60">{row.fromName}</span>
+                              )}
+                              <span className="text-[10px] text-muted-foreground/60" aria-hidden="true">→</span>
+                              {accountMap.has(row.targetId) ? (
+                                <AccountBadge account={accountMap.get(row.targetId)!} size="xs" />
+                              ) : (
+                                <span className="text-[10px] text-muted-foreground/60">{row.toName}</span>
+                              )}
+                            </span>
                           </div>
                         </div>
                       </div>
@@ -423,7 +425,7 @@ export function TransactionList({ spaceId, limit, accounts, categories, accountF
                             {new Date(tx.loggedAt).toLocaleDateString()}
                           </time>
                           {tx.accountId && accountMap.has(tx.accountId) && (
-                            <AccountBadge account={accountMap.get(tx.accountId)!} size="md" />
+                            <AccountBadge account={accountMap.get(tx.accountId)!} size="xs" />
                           )}
 
                         </div>
