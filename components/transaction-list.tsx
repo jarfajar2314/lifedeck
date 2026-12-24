@@ -336,21 +336,31 @@ export function TransactionList({ spaceId, limit, accounts, categories, accountF
                           className="pointer-events-none absolute inset-0 rounded-xl bg-accent-color"
                         />
                       )}
-                      <div className="flex items-center gap-3">
-                        <div className="flex h-8 w-8 items-center justify-center rounded-full bg-muted text-xs font-bold text-muted-foreground" aria-hidden="true">
+                      <div className="flex min-w-0 items-center gap-3">
+                        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-muted text-xs font-bold text-muted-foreground" aria-hidden="true">
                           ↔
                         </div>
-                        <div className="text-left">
+                        <div className="min-w-0 text-left">
                           <p className="text-sm font-medium">{row.note || "Transfer"}</p>
-                          <div className="flex items-center gap-1.5">
+                          <div className="flex flex-wrap items-center gap-1.5">
                             <time className="text-[10px] text-muted-foreground" dateTime={new Date(row.loggedAt).toISOString()}>
                               {new Date(row.loggedAt).toLocaleDateString()}
                             </time>
-                            <span className="text-[10px] text-muted-foreground/60">{row.fromName} → {row.toName}</span>
+                            {accountMap.has(row.sourceId) ? (
+                              <AccountBadge account={accountMap.get(row.sourceId)!} size="md" />
+                            ) : (
+                              <span className="text-[10px] text-muted-foreground/60">{row.fromName}</span>
+                            )}
+                            <span className="text-[10px] text-muted-foreground/60" aria-hidden="true">→</span>
+                            {accountMap.has(row.targetId) ? (
+                              <AccountBadge account={accountMap.get(row.targetId)!} size="md" />
+                            ) : (
+                              <span className="text-[10px] text-muted-foreground/60">{row.toName}</span>
+                            )}
                           </div>
                         </div>
                       </div>
-                      <span className="text-sm tabular-nums text-muted-foreground">
+                      <span className="shrink-0 whitespace-nowrap text-sm tabular-nums text-muted-foreground">
                         {formatCurrency(row.amount, currency)}
                       </span>
                     </button>
