@@ -64,11 +64,12 @@ export function Dashboard() {
 
   const handleExpense = useCallback(async (amount: number, note?: string, account?: string, category?: string) => {
     const currentMember = members.find((m) => m.spaceId === currentId && m.userId === user?.id)
+    const creatorName = currentMember?.displayName || user?.name || undefined
     const categoryId = category ? resolveCategory(category)?.id : (note ? matchCategory(note, keywordMap) : undefined)
     if (account) {
       const match = resolveAccount(account)
       if (match) {
-        addTransaction({ spaceId: currentId, amount, type: "expense", note, categoryId, accountId: match.id, loggedAt: new Date(), createdBy: user?.id })
+        addTransaction({ spaceId: currentId, amount, type: "expense", note, categoryId, accountId: match.id, loggedAt: new Date(), createdBy: user?.id, creatorName })
         haptics.success()
         toast(`Expense: ${formatCurrency(-amount, currency)} @${match.name}`)
         return
@@ -80,7 +81,7 @@ export function Dashboard() {
             const newId = uid()
             await store.persist("accounts", "add", { id: newId, spaceId: currentId, name: account, createdAt: new Date().toISOString() })
             store.invalidate(["accounts"])
-            addTransaction({ spaceId: currentId, amount, type: "expense", note, categoryId, accountId: newId, loggedAt: new Date(), createdBy: user?.id })
+            addTransaction({ spaceId: currentId, amount, type: "expense", note, categoryId, accountId: newId, loggedAt: new Date(), createdBy: user?.id, creatorName })
             haptics.success()
             toast(`Expense: ${formatCurrency(-amount, currency)} @${account}`)
           },
@@ -90,21 +91,22 @@ export function Dashboard() {
     }
     const targetId = currentMember?.defaultAccountId
     if (targetId) {
-      addTransaction({ spaceId: currentId, amount, type: "expense", note, categoryId, accountId: targetId, loggedAt: new Date(), createdBy: user?.id })
+      addTransaction({ spaceId: currentId, amount, type: "expense", note, categoryId, accountId: targetId, loggedAt: new Date(), createdBy: user?.id, creatorName })
     } else {
-      addTransaction({ spaceId: currentId, amount, type: "expense", note, categoryId, loggedAt: new Date(), createdBy: user?.id })
+      addTransaction({ spaceId: currentId, amount, type: "expense", note, categoryId, loggedAt: new Date(), createdBy: user?.id, creatorName })
     }
     haptics.success()
     toast(`Expense: ${formatCurrency(-amount, currency)}${targetId ? ` @${accounts.find(a => a.id === targetId)?.name ?? ""}` : ""}`)
-  }, [currentId, user?.id, currency, resolveAccount, resolveCategory, addTransaction, members, accounts, keywordMap])
+  }, [currentId, user?.id, user?.name, currency, resolveAccount, resolveCategory, addTransaction, members, accounts, keywordMap])
 
   const handleIncome = useCallback(async (amount: number, note?: string, account?: string, category?: string) => {
     const currentMember = members.find((m) => m.spaceId === currentId && m.userId === user?.id)
+    const creatorName = currentMember?.displayName || user?.name || undefined
     const categoryId = category ? resolveCategory(category)?.id : (note ? matchCategory(note, keywordMap) : undefined)
     if (account) {
       const match = resolveAccount(account)
       if (match) {
-        addTransaction({ spaceId: currentId, amount, type: "income", note, categoryId, accountId: match.id, loggedAt: new Date(), createdBy: user?.id })
+        addTransaction({ spaceId: currentId, amount, type: "income", note, categoryId, accountId: match.id, loggedAt: new Date(), createdBy: user?.id, creatorName })
         haptics.success()
         toast(`Income: ${formatCurrency(amount, currency, { signed: true })} @${match.name}`)
         return
@@ -116,7 +118,7 @@ export function Dashboard() {
             const newId = uid()
             await store.persist("accounts", "add", { id: newId, spaceId: currentId, name: account, createdAt: new Date().toISOString() })
             store.invalidate(["accounts"])
-            addTransaction({ spaceId: currentId, amount, type: "income", note, categoryId, accountId: newId, loggedAt: new Date(), createdBy: user?.id })
+            addTransaction({ spaceId: currentId, amount, type: "income", note, categoryId, accountId: newId, loggedAt: new Date(), createdBy: user?.id, creatorName })
             haptics.success()
             toast(`Income: ${formatCurrency(amount, currency, { signed: true })} @${account}`)
           },
@@ -126,15 +128,17 @@ export function Dashboard() {
     }
     const targetId = currentMember?.defaultAccountId
     if (targetId) {
-      addTransaction({ spaceId: currentId, amount, type: "income", note, categoryId, accountId: targetId, loggedAt: new Date(), createdBy: user?.id })
+      addTransaction({ spaceId: currentId, amount, type: "income", note, categoryId, accountId: targetId, loggedAt: new Date(), createdBy: user?.id, creatorName })
     } else {
-      addTransaction({ spaceId: currentId, amount, type: "income", note, categoryId, loggedAt: new Date(), createdBy: user?.id })
+      addTransaction({ spaceId: currentId, amount, type: "income", note, categoryId, loggedAt: new Date(), createdBy: user?.id, creatorName })
     }
     haptics.success()
     toast(`Income: ${formatCurrency(amount, currency, { signed: true })}${targetId ? ` @${accounts.find(a => a.id === targetId)?.name ?? ""}` : ""}`)
-  }, [currentId, user?.id, currency, resolveAccount, resolveCategory, addTransaction, members, accounts, keywordMap])
+  }, [currentId, user?.id, user?.name, currency, resolveAccount, resolveCategory, addTransaction, members, accounts, keywordMap])
 
   const handleTransfer = useCallback(async (amount: number, fromAccount: string, toAccount: string, note?: string) => {
+    const currentMember = members.find((m) => m.spaceId === currentId && m.userId === user?.id)
+    const creatorName = currentMember?.displayName || user?.name || undefined
     const from = resolveAccount(fromAccount)
     const to = resolveAccount(toAccount)
     if (!from) {
@@ -147,11 +151,11 @@ export function Dashboard() {
     }
     const now = new Date()
     const pairId = crypto.randomUUID()
-    await addTransaction({ spaceId: currentId, amount, type: "transfer", transferPairId: pairId, transferDirection: "out", accountId: from.id, note: note || `Transfer to ${to.name}`, loggedAt: now, createdBy: user?.id })
-    await addTransaction({ spaceId: currentId, amount, type: "transfer", transferPairId: pairId, transferDirection: "in", accountId: to.id, note: note || `Transfer from ${from.name}`, loggedAt: now, createdBy: user?.id })
+    await addTransaction({ spaceId: currentId, amount, type: "transfer", transferPairId: pairId, transferDirection: "out", accountId: from.id, note: note || `Transfer to ${to.name}`, loggedAt: now, createdBy: user?.id, creatorName })
+    await addTransaction({ spaceId: currentId, amount, type: "transfer", transferPairId: pairId, transferDirection: "in", accountId: to.id, note: note || `Transfer from ${from.name}`, loggedAt: now, createdBy: user?.id, creatorName })
     haptics.success()
     toast(`Transfer: ${formatCurrency(amount, currency)} @${from.name} → @${to.name}`)
-  }, [currentId, user?.id, currency, resolveAccount, addTransaction])
+  }, [currentId, user?.id, user?.name, members, currency, resolveAccount, addTransaction])
 
   const handleTask = useCallback((title: string) => {
     addTask({ spaceId: currentId, title, isCompleted: false, priority: "medium" })
