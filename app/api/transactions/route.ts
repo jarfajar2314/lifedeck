@@ -47,14 +47,17 @@ export async function POST(request: Request) {
     await client.query("BEGIN")
 
     const snake = toSnake(TABLE, body)
+    delete snake.creator_name
     const cols = Object.keys(snake)
     const vals = Object.values(snake)
     const ph = vals.map((_, i) => `$${i + 1}`)
-    const updates = cols.map((c) => `${c} = EXCLUDED.${c}`).join(", ")
 
-    await client.query(`INSERT INTO "${TABLE}" (${cols.join(", ")}) VALUES (${ph.join(", ")}) ON CONFLICT (id) DO UPDATE SET ${updates}`, vals)
+    const insertRes = await client.query(
+      `INSERT INTO "${TABLE}" (${cols.join(", ")}) VALUES (${ph.join(", ")}) ON CONFLICT (id) DO NOTHING RETURNING id`,
+      vals
+    )
 
-    if (accountId && txAmount > 0) {
+    if ((insertRes.rowCount ?? 0) > 0 && accountId && txAmount > 0) {
       const sign = getTransactionSign(txType, txDirection)
       if (sign !== 0) {
         await client.query(
