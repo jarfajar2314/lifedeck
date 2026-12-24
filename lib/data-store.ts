@@ -112,17 +112,27 @@ export function subscribeQueue(cb: () => void): () => void {
   return () => listeners$.delete(cb)
 }
 
+let flushingPromise: Promise<void> | null = null
+
 export async function flushQueue(): Promise<void> {
-  const q = getQueue()
-  if (q.length === 0) return
-  for (const item of q) {
-    try {
-      await persist(item.table, item.op, item.data, item.id)
-    } catch {
-      return
+  if (flushingPromise) return flushingPromise
+  flushingPromise = (async () => {
+    while (true) {
+      if (typeof navigator !== "undefined" && !navigator.onLine) break
+      const q = getQueue()
+      if (q.length === 0) break
+      const head = q[0]
+      try {
+        await persist(head.table, head.op, head.data, head.id)
+      } catch {
+        break
+      }
+      setQueue(getQueue().slice(1))
     }
-  }
-  setQueue([])
+  })().finally(() => {
+    flushingPromise = null
+  })
+  return flushingPromise
 }
 
 export async function persist(table: string, op: "add" | "update" | "delete", data?: Record<string, unknown>, id?: string): Promise<void> {

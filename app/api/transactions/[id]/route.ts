@@ -1,4 +1,4 @@
-import { query, getPool } from "@/lib/pool"
+import { getPool } from "@/lib/pool"
 import { requireAuth, requireSpaceAccess, toCamel, coerceNumeric, errorResponse, successResponse, toSnake } from "@/lib/api-utils"
 import { sseManager } from "@/lib/sse-manager"
 import { getTransactionSign } from "@/lib/transaction-math"
@@ -13,19 +13,28 @@ export async function PUT(request: Request, { params }: { params: Promise<{ id: 
     const { id } = await params
     const body: Record<string, unknown> = await request.json()
 
-    const existing = await query(`SELECT space_id, account_id, amount, type, transfer_direction FROM "${TABLE}" WHERE id = $1`, [id])
-    if (existing.length === 0) return Response.json({ error: "Not found" }, { status: 404 })
-    await requireSpaceAccess(userId, existing[0].space_id as string)
-
-    const oldRow = existing[0]
-
     await client.query("BEGIN")
+
+    const existing = await client.query(
+      `SELECT space_id, account_id, amount, type, transfer_direction FROM "${TABLE}" WHERE id = $1 FOR UPDATE`,
+      [id]
+    )
+    if (existing.rows.length === 0) {
+      await client.query("ROLLBACK")
+      return Response.json({ error: "Not found" }, { status: 404 })
+    }
+    await requireSpaceAccess(userId, existing.rows[0].space_id as string)
+
+    const oldRow = existing.rows[0]
 
     const snake = toSnake(TABLE, body)
     delete snake.creator_name
     const cols = Object.keys(snake)
     const vals = Object.values(snake)
-    if (cols.length === 0) return Response.json({ ok: true })
+    if (cols.length === 0) {
+      await client.query("ROLLBACK")
+      return Response.json({ ok: true })
+    }
     const setClauses = cols.map((c, i) => `${c} = $${i + 2}`).join(", ")
 
     await client.query(`UPDATE "${TABLE}" SET ${setClauses} WHERE id = $1`, [id, ...vals])
@@ -78,13 +87,19 @@ export async function DELETE(request: Request, { params }: { params: Promise<{ i
     const userId = await requireAuth(request)
     const { id } = await params
 
-    const existing = await query(`SELECT space_id, account_id, amount, type, transfer_direction FROM "${TABLE}" WHERE id = $1`, [id])
-    if (existing.length === 0) return Response.json({ error: "Not found" }, { status: 404 })
-    await requireSpaceAccess(userId, existing[0].space_id as string)
-
-    const oldRow = existing[0]
-
     await client.query("BEGIN")
+
+    const existing = await client.query(
+      `SELECT space_id, account_id, amount, type, transfer_direction FROM "${TABLE}" WHERE id = $1 FOR UPDATE`,
+      [id]
+    )
+    if (existing.rows.length === 0) {
+      await client.query("ROLLBACK")
+      return Response.json({ error: "Not found" }, { status: 404 })
+    }
+    await requireSpaceAccess(userId, existing.rows[0].space_id as string)
+
+    const oldRow = existing.rows[0]
 
     await client.query(`DELETE FROM "${TABLE}" WHERE id = $1`, [id])
 
