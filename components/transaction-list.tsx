@@ -5,11 +5,9 @@ import { AnimatePresence, motion } from "framer-motion"
 import { useTransactions } from "@/hooks/use-db"
 import { cn } from "@/lib/utils"
 import { TransactionDetail } from "@/components/transaction-detail"
+import { TransferDetail, type MergedTransfer } from "@/components/transfer-detail"
 import { Skeleton } from "@/components/ui/skeleton"
-import { WalletMinimal, Trash2Icon } from "lucide-react"
-import { Button } from "@/components/ui/button"
-import { Drawer, DrawerContent, DrawerHeader, DrawerTitle, DrawerDescription } from "@/components/ui/drawer"
-import { CategoryBadge } from "@/components/category-badge"
+import { WalletMinimal } from "lucide-react"
 import { AccountBadge } from "@/components/account-badge"
 import { PhosphorIcon, hasPhosphorIcon } from "@/components/phosphor-icon"
 import { useCurrency } from "@/hooks/use-currency"
@@ -17,21 +15,7 @@ import { formatCurrency } from "@/lib/currency"
 import { type Transaction, type Account, type Category } from "@/lib/db"
 import { isInflow } from "@/lib/transaction-math"
 import { type DateRange, dayBucketLabel, formatRangeLabel } from "@/lib/date-filter"
-import { toast } from "sonner"
-
-type MergedTransfer = {
-  isMerged: true
-  id: string
-  sourceId: string
-  targetId: string
-  amount: number
-  fromName: string
-  toName: string
-  note?: string
-  loggedAt: Date
-  sourceTxId: string
-  targetTxId: string
-}
+import * as store from "@/lib/data-store"
 
 type DateHeader = {
   isHeader: true
@@ -57,8 +41,6 @@ export function TransactionList({ spaceId, limit, accounts, categories, accountF
   const { items, loading, update, remove } = useTransactions(spaceId)
   const [selected, setSelected] = useState<Transaction | null>(null)
   const [selectedTransfer, setSelectedTransfer] = useState<MergedTransfer | null>(null)
-  const [confirmDeleteTransfer, setConfirmDeleteTransfer] = useState(false)
-  const [deletingTransfer, setDeletingTransfer] = useState(false)
   const seenIdsRef = useRef<Set<string> | null>(null)
   const highlightTimersRef = useRef<ReturnType<typeof setTimeout>[]>([])
   const [highlightedIds, setHighlightedIds] = useState<Set<string>>(() => new Set())
@@ -100,14 +82,29 @@ export function TransactionList({ spaceId, limit, accounts, categories, accountF
     highlightTimersRef.current.push(timer)
   }, [items, loading])
 
-  async function handleDeleteTransfer() {
-    if (!selectedTransfer) return
-    setDeletingTransfer(true)
-    await Promise.all([remove(selectedTransfer.sourceTxId), remove(selectedTransfer.targetTxId)])
-    toast("Transfer deleted")
-    setDeletingTransfer(false)
-    setConfirmDeleteTransfer(false)
-    setSelectedTransfer(null)
+  async function handleUpdateTransfer(
+    sourceTxId: string,
+    targetTxId: string,
+    updates: { amount: number; sourceId: string; targetId: string; note?: string }
+  ) {
+    const fromName = accountMap.get(updates.sourceId)?.name ?? "?"
+    const toName = accountMap.get(updates.targetId)?.name ?? "?"
+    await update(sourceTxId, {
+      amount: updates.amount,
+      accountId: updates.sourceId,
+      note: updates.note ?? `Transfer to ${toName}`,
+    })
+    await update(targetTxId, {
+      amount: updates.amount,
+      accountId: updates.targetId,
+      note: updates.note ?? `Transfer from ${fromName}`,
+    })
+  }
+
+  async function handleDeleteTransfer(sourceTxId: string, targetTxId: string) {
+    await remove(sourceTxId)
+    await remove(targetTxId)
+    store.invalidate(["accounts"])
   }
 
   const accountMap = new Map(accounts.map((a) => [a.id, a]))
@@ -149,6 +146,7 @@ export function TransactionList({ spaceId, limit, accounts, categories, accountF
           paired.add(match.id)
           const outLeg = tx.transferDirection === "out" ? tx : match
           const inLeg = tx.transferDirection === "out" ? match : tx
+          const isDefaultNote = /^Transfer to /.test(outLeg.note ?? "")
           merged.push({
             isMerged: true,
             id: outLeg.id,
@@ -157,7 +155,8 @@ export function TransactionList({ spaceId, limit, accounts, categories, accountF
             amount: outLeg.amount,
             fromName: accountMap.get(outLeg.accountId ?? "")?.name ?? "?",
             toName: accountMap.get(inLeg.accountId ?? "")?.name ?? "?",
-            note: outLeg.note?.replace(/^Transfer to /, "") || "Transfer",
+            note: isDefaultNote ? (outLeg.note?.replace(/^Transfer to /, "") || "Transfer") : (outLeg.note || "Transfer"),
+            rawNote: isDefaultNote ? "" : (outLeg.note ?? ""),
             loggedAt: outLeg.loggedAt,
             sourceTxId: outLeg.id,
             targetTxId: inLeg.id,
@@ -242,6 +241,28 @@ export function TransactionList({ spaceId, limit, accounts, categories, accountF
   }
 
   const liveSelected = selected ? items.find((t) => t.id === selected.id) ?? selected : null
+  const liveSelectedTransfer: MergedTransfer | null = selectedTransfer
+    ? (() => {
+        const outLeg = items.find((t) => t.id === selectedTransfer.sourceTxId)
+        const inLeg = items.find((t) => t.id === selectedTransfer.targetTxId)
+        if (!outLeg || !inLeg) return selectedTransfer
+        const isDefaultNote = /^Transfer to /.test(outLeg.note ?? "")
+        return {
+          isMerged: true,
+          id: outLeg.id,
+          sourceId: outLeg.accountId ?? "",
+          targetId: inLeg.accountId ?? "",
+          amount: outLeg.amount,
+          fromName: accountMap.get(outLeg.accountId ?? "")?.name ?? "?",
+          toName: accountMap.get(inLeg.accountId ?? "")?.name ?? "?",
+          note: isDefaultNote ? (outLeg.note?.replace(/^Transfer to /, "") || "Transfer") : (outLeg.note || "Transfer"),
+          rawNote: isDefaultNote ? "" : (outLeg.note ?? ""),
+          loggedAt: outLeg.loggedAt,
+          sourceTxId: outLeg.id,
+          targetTxId: inLeg.id,
+        }
+      })()
+    : null
 
   return (
     <>
@@ -422,50 +443,14 @@ export function TransactionList({ spaceId, limit, accounts, categories, accountF
         accounts={accounts}
       />
 
-      <Drawer open={selectedTransfer !== null} onOpenChange={(v) => { if (!v) { setSelectedTransfer(null); setConfirmDeleteTransfer(false) } }}>
-        <DrawerContent aria-label="Transfer detail">
-          <DrawerHeader>
-            <DrawerTitle>Transfer</DrawerTitle>
-            <DrawerDescription>Transfer between accounts.</DrawerDescription>
-          </DrawerHeader>
-          {selectedTransfer && (
-            confirmDeleteTransfer ? (
-              <div className="flex flex-col gap-4 px-4 pb-6 pt-2">
-                <p className="text-sm">
-                  Delete this transfer of <strong>{formatCurrency(selectedTransfer.amount, currency)}</strong> between <strong>{selectedTransfer.fromName}</strong> and <strong>{selectedTransfer.toName}</strong>?
-                </p>
-                <div className="flex gap-2">
-                  <Button variant="outline" className="flex-1 min-h-11" onClick={() => setConfirmDeleteTransfer(false)} disabled={deletingTransfer}>
-                    Cancel
-                  </Button>
-                  <Button variant="destructive" className="flex-1 min-h-11" onClick={handleDeleteTransfer} disabled={deletingTransfer}>
-                    <Trash2Icon /> {deletingTransfer ? "Deleting..." : "Delete"}
-                  </Button>
-                </div>
-              </div>
-            ) : (
-              <div className="flex flex-col items-center gap-3 px-4 pb-6 pt-4">
-                <div className="flex h-12 w-12 items-center justify-center rounded-full bg-muted text-lg font-bold text-muted-foreground">↔</div>
-                <span className="text-2xl font-bold tabular-nums">{formatCurrency(selectedTransfer.amount, currency)}</span>
-                <div className="text-center text-sm font-medium">{selectedTransfer.note}</div>
-                <div className="flex items-center justify-center gap-2 text-sm text-muted-foreground">
-                  <span>@{selectedTransfer.fromName}</span>
-                  <span>→</span>
-                  <span>@{selectedTransfer.toName}</span>
-                </div>
-                <div className="text-center text-xs text-muted-foreground">
-                  <time dateTime={new Date(selectedTransfer.loggedAt).toISOString()}>
-                    {new Date(selectedTransfer.loggedAt).toLocaleDateString("id-ID", { weekday: "long", year: "numeric", month: "long", day: "numeric" })}
-                  </time>
-                </div>
-                <Button variant="destructive" size="sm" className="mt-2 w-full min-h-11" onClick={() => setConfirmDeleteTransfer(true)}>
-                  <Trash2Icon /> Delete Transfer
-                </Button>
-              </div>
-            )
-          )}
-        </DrawerContent>
-      </Drawer>
+      <TransferDetail
+        transfer={liveSelectedTransfer}
+        open={selectedTransfer !== null}
+        onOpenChange={(v) => { if (!v) setSelectedTransfer(null) }}
+        onUpdate={handleUpdateTransfer}
+        onDelete={handleDeleteTransfer}
+        accounts={accounts}
+      />
     </>
   )
 }
