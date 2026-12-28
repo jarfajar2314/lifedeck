@@ -93,7 +93,12 @@ export async function POST(request: Request) {
     }
 
     await client.query("COMMIT")
-    sseManager.broadcast("sync", { tables: ["transactions", "accounts"] })
+    const senderClientId = request.headers.get("x-client-id") || undefined
+    sseManager.broadcast(
+      "sync",
+      { tables: ["transactions", "accounts"], spaceId },
+      { spaceId, excludeClientId: senderClientId }
+    )
     return Response.json({ ok: true, pairId, outId, inId })
   } catch (err) {
     if (client) await client.query("ROLLBACK").catch(() => {})

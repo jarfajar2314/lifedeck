@@ -1,5 +1,14 @@
 "use client"
 
+import { uid } from "@/lib/uid"
+
+let clientIdCache: string | null = null
+
+export function getClientId(): string {
+  if (!clientIdCache) clientIdCache = uid()
+  return clientIdCache
+}
+
 // Shared client-side cache for entity API routes (/api/transactions, /api/notes,
 // /api/tasks, etc). Any number of components reading the same table+space share
 // one in-flight fetch and one cache entry instead of each issuing its own network
@@ -144,21 +153,22 @@ export async function persist(table: string, op: "add" | "update" | "delete", da
     return
   }
   const path = apiPath(table)
+  const clientHeaders = { "X-Client-Id": getClientId() }
   let res: Response
   if (op === "delete") {
-    res = await fetch(`${path}/${id}`, { method: "DELETE", credentials: "include" })
+    res = await fetch(`${path}/${id}`, { method: "DELETE", credentials: "include", headers: clientHeaders })
   } else if (op === "add") {
     res = await fetch(path, {
       method: "POST",
       credentials: "include",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", ...clientHeaders },
       body: JSON.stringify(data),
     })
   } else {
     res = await fetch(`${path}/${id}`, {
       method: "PUT",
       credentials: "include",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", ...clientHeaders },
       body: JSON.stringify(data),
     })
   }
@@ -263,11 +273,13 @@ export function patchCache(table: string, spaceId: string | undefined, id: strin
   setSnapshot(e, { ...e.snapshot, items: updated })
 }
 
-// Silently refetches every cached entry for the given tables (any space), used by
-// realtime sync so unaffected components don't flash a loading state.
-export function invalidate(tables: string[]): void {
+// Silently refetches cached entries for the given tables (optionally scoped to a space),
+// used by realtime sync so unaffected components and spaces don't refetch unnecessarily.
+export function invalidate(tables: string[], spaceId?: string): void {
   for (const e of store.values()) {
-    if (tables.includes(e.table)) void load(e.table, e.spaceId, true)
+    if (!tables.includes(e.table)) continue
+    if (spaceId && e.spaceId && e.spaceId !== spaceId) continue
+    void load(e.table, e.spaceId, true)
   }
 }
 

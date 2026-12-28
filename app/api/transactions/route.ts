@@ -25,16 +25,72 @@ const INSERT_COLUMNS = new Set([
 export async function GET(request: Request) {
   try {
     const userId = await requireAuth(request)
-    const spaceId = new URL(request.url).searchParams.get("spaceId")
+    const searchParams = new URL(request.url).searchParams
+    const spaceId = searchParams.get("spaceId")
     if (!spaceId) return Response.json({ error: "spaceId required" }, { status: 400 })
     await requireSpaceAccess(userId, spaceId)
+
+    const conditions: string[] = ["t.space_id = $1"]
+    const params: unknown[] = [spaceId]
+
+    const from = searchParams.get("from")?.trim()
+    if (from) {
+      if (Number.isNaN(Date.parse(from))) {
+        return Response.json({ error: "Invalid from date" }, { status: 400 })
+      }
+      params.push(from)
+      conditions.push(`t.logged_at >= $${params.length}::timestamptz`)
+    }
+
+    const to = searchParams.get("to")?.trim()
+    if (to) {
+      if (Number.isNaN(Date.parse(to))) {
+        return Response.json({ error: "Invalid to date" }, { status: 400 })
+      }
+      params.push(to)
+      conditions.push(`t.logged_at <= $${params.length}::timestamptz`)
+    }
+
+    const accountId = searchParams.get("accountId")?.trim()
+    if (accountId) {
+      params.push(accountId)
+      conditions.push(`t.account_id = $${params.length}`)
+    }
+
+    const categoryId = searchParams.get("categoryId")?.trim()
+    if (categoryId) {
+      params.push(categoryId)
+      conditions.push(`t.category_id = $${params.length}`)
+    }
+
+    let paginationSql = ""
+    const rawLimit = searchParams.get("limit")?.trim()
+    if (rawLimit !== undefined && rawLimit !== "") {
+      const limit = Number(rawLimit)
+      if (!Number.isInteger(limit) || limit < 1 || limit > 1000) {
+        return Response.json({ error: "limit must be an integer between 1 and 1000" }, { status: 400 })
+      }
+      params.push(limit)
+      paginationSql += ` LIMIT $${params.length}`
+    }
+
+    const rawOffset = searchParams.get("offset")?.trim()
+    if (rawOffset !== undefined && rawOffset !== "") {
+      const offset = Number(rawOffset)
+      if (!Number.isInteger(offset) || offset < 0) {
+        return Response.json({ error: "offset must be a non-negative integer" }, { status: 400 })
+      }
+      params.push(offset)
+      paginationSql += ` OFFSET $${params.length}`
+    }
 
     const rows = await query(
       `SELECT t.*, COALESCE(p.display_name, u.name) AS creator_name FROM public.transactions t
        LEFT JOIN public.profiles p ON p.id = t.created_by
        LEFT JOIN public.user u ON u.id = t.created_by
-       WHERE t.space_id = $1`,
-      [spaceId]
+       WHERE ${conditions.join(" AND ")}
+       ORDER BY t.logged_at DESC, t.created_at DESC${paginationSql}`,
+      params
     )
     const mapped = rows.map((r) => coerceNumeric(toCamel(TABLE, r)))
     return successResponse(mapped)
@@ -129,7 +185,12 @@ export async function POST(request: Request) {
     }
 
     await client.query("COMMIT")
-    sseManager.broadcast("sync", { tables: ["transactions", "accounts"] })
+    const senderClientId = request.headers.get("x-client-id") || undefined
+    sseManager.broadcast(
+      "sync",
+      { tables: ["transactions", "accounts"], spaceId },
+      { spaceId, excludeClientId: senderClientId }
+    )
     return Response.json({ ok: true, id: recordId })
   } catch (err) {
     if (client) await client.query("ROLLBACK").catch(() => {})

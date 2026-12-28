@@ -218,7 +218,14 @@ export function useTransactions(spaceId: string) {
     }
   }, [spaceId])
 
-  const sorted = [...items].sort((a, b) => new Date(b.loggedAt).getTime() - new Date(a.loggedAt).getTime())
+  const sorted = useMemo(
+    () =>
+      items
+        .map((item) => ({ item, ts: new Date(item.loggedAt).getTime() }))
+        .sort((a, b) => b.ts - a.ts)
+        .map((entry) => entry.item),
+    [items]
+  )
   return { items: sorted, loading, error, add, update, remove, addTransfer, updateTransfer, removeTransfer }
 }
 

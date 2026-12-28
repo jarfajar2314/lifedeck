@@ -40,7 +40,7 @@ export function Dashboard() {
   const [walletOpen, setWalletOpen] = useState(false)
   const [selectedAccount, setSelectedAccount] = useState<Account | null>(null)
 
-  useRealtime()
+  useRealtime(currentId)
 
   const { items: accounts, loading: accountsLoading } = useAccounts(currentId)
   const { items: categories } = useCategories(currentId)

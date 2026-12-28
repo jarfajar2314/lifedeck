@@ -129,7 +129,12 @@ export async function PUT(request: Request, { params }: { params: Promise<{ id: 
     }
 
     await client.query("COMMIT")
-    sseManager.broadcast("sync", { tables: ["transactions", "accounts"] })
+    const senderClientId = request.headers.get("x-client-id") || undefined
+    sseManager.broadcast(
+      "sync",
+      { tables: ["transactions", "accounts"], spaceId },
+      { spaceId, excludeClientId: senderClientId }
+    )
     return Response.json({ ok: true })
   } catch (err) {
     if (client) await client.query("ROLLBACK").catch(() => {})
@@ -178,7 +183,12 @@ export async function DELETE(request: Request, { params }: { params: Promise<{ i
     }
 
     await client.query("COMMIT")
-    sseManager.broadcast("sync", { tables: ["transactions", "accounts"] })
+    const senderClientId = request.headers.get("x-client-id") || undefined
+    sseManager.broadcast(
+      "sync",
+      { tables: ["transactions", "accounts"], spaceId },
+      { spaceId, excludeClientId: senderClientId }
+    )
     return Response.json({ ok: true })
   } catch (err) {
     if (client) await client.query("ROLLBACK").catch(() => {})
