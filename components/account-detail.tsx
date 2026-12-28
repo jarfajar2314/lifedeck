@@ -76,7 +76,6 @@ export function AccountDetail({ account, open, onOpenChange, accounts, spaceId }
     if (isNaN(amount) || amount <= 0) return
     try {
       await addTransaction({ spaceId, amount, type: "income", accountId: acc.id, note: incomeNote || undefined, loggedAt: new Date() })
-      store.patchCache("accounts", spaceId, acc.id, { balance: acc.balance + amount })
       setIncomeAmount("")
       setIncomeNote("")
       setIncomeOpen(false)
@@ -101,8 +100,6 @@ export function AccountDetail({ account, open, onOpenChange, accounts, spaceId }
         inNote: transferNote || `Transfer from ${acc.name}`,
         loggedAt: new Date(),
       })
-      store.patchCache("accounts", spaceId, acc.id, { balance: acc.balance - amount })
-      store.patchCache("accounts", spaceId, target.id, { balance: target.balance + amount })
       setTransferAmount("")
       setTransferTargetId("")
       setTransferNote("")

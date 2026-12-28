@@ -78,7 +78,7 @@ export function errorResponse(error: unknown): Response {
 }
 
 export function successResponse(data: unknown, status = 200): Response {
-  return Response.json({ data }, { status })
+  return Response.json({ data }, { status, headers: { "Cache-Control": "no-store" } })
 }
 
 export function okResponse(): Response {

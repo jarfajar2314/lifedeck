@@ -29,6 +29,7 @@ interface Entry<T = unknown> {
   spaceId?: string
   snapshot: Snapshot<T>
   promise: Promise<void> | null
+  dirty: boolean
 }
 
 const store = new Map<string, Entry>()
@@ -61,7 +62,7 @@ function entryFor<T>(table: string, spaceId?: string): Entry<T> {
   const k = keyOf(table, spaceId)
   let e = store.get(k) as Entry<T> | undefined
   if (!e) {
-    e = { table, spaceId, snapshot: { items: [], loading: true, error: null }, promise: null }
+    e = { table, spaceId, snapshot: { items: [], loading: true, error: null }, promise: null, dirty: false }
     store.set(k, e)
   }
   return e
@@ -83,7 +84,7 @@ export async function list<T>(table: string, spaceId?: string): Promise<T[]> {
   const params = new URLSearchParams()
   if (spaceId) params.set("spaceId", spaceId)
   const qs = params.toString()
-  const res = await fetch(qs ? `${path}?${qs}` : path, { credentials: "include" })
+  const res = await fetch(qs ? `${path}?${qs}` : path, { credentials: "include", cache: "no-store" })
   if (!res.ok) throw new Error(`${table} list failed: ${res.status}`)
   const json = await res.json()
   return json.data as T[]
@@ -175,14 +176,23 @@ export async function persist(table: string, op: "add" | "update" | "delete", da
   if (!res.ok) throw new Error(`${table} ${op} failed: ${res.status}`)
 }
 
-function load<T>(table: string, spaceId: string | undefined, silent: boolean): Promise<void> {
+function load<T>(table: string, spaceId: string | undefined, silent: boolean, force = false): Promise<void> {
   const e = entryFor<T>(table, spaceId)
-  if (e.promise) return e.promise
+  if (e.promise) {
+    if (force) e.dirty = true
+    return e.promise
+  }
   if (!silent) setSnapshot(e, { ...e.snapshot, loading: true, error: null })
   e.promise = list<T>(table, spaceId)
     .then((items) => setSnapshot(e, { items, loading: false, error: null }))
     .catch((err) => setSnapshot(e, { ...e.snapshot, loading: false, error: err instanceof Error ? err.message : String(err) }))
-    .finally(() => { e.promise = null })
+    .finally(() => {
+      e.promise = null
+      if (e.dirty) {
+        e.dirty = false
+        void load<T>(table, spaceId, true)
+      }
+    })
   return e.promise
 }
 
@@ -273,13 +283,36 @@ export function patchCache(table: string, spaceId: string | undefined, id: strin
   setSnapshot(e, { ...e.snapshot, items: updated })
 }
 
+// Optimistically applies signed balance deltas to cached accounts in a space.
+export function applyBalanceDeltas(
+  spaceId: string | undefined,
+  deltas: Array<{ accountId?: string | null; delta: number }>,
+): void {
+  const agg = new Map<string, number>()
+  for (const { accountId, delta } of deltas) {
+    if (!accountId || !Number.isFinite(delta) || delta === 0) continue
+    agg.set(accountId, (agg.get(accountId) ?? 0) + delta)
+  }
+  if (agg.size === 0) return
+  const e = store.get(keyOf("accounts", spaceId)) as Entry<Row & Record<string, unknown>> | undefined
+  if (!e || e.snapshot.items.length === 0) return
+  let changed = false
+  const updated = e.snapshot.items.map((item) => {
+    const d = agg.get(item.id)
+    if (!d) return item
+    changed = true
+    return { ...item, balance: (Number(item.balance) || 0) + d }
+  })
+  if (changed) setSnapshot(e, { ...e.snapshot, items: updated })
+}
+
 // Silently refetches cached entries for the given tables (optionally scoped to a space),
 // used by realtime sync so unaffected components and spaces don't refetch unnecessarily.
 export function invalidate(tables: string[], spaceId?: string): void {
   for (const e of store.values()) {
     if (!tables.includes(e.table)) continue
     if (spaceId && e.spaceId && e.spaceId !== spaceId) continue
-    void load(e.table, e.spaceId, true)
+    void load(e.table, e.spaceId, true, true)
   }
 }
 
