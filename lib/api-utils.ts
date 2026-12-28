@@ -1,3 +1,4 @@
+import type { PoolClient } from "pg"
 import { getAuth } from "@/lib/auth"
 import { getPool } from "@/lib/pool"
 
@@ -48,9 +49,13 @@ export async function requireAuth(request: Request): Promise<string> {
   return session.user.id
 }
 
-export async function requireSpaceAccess(userId: string, spaceId: string): Promise<void> {
-  const pool = getPool()
-  const r = await pool.query(
+export async function requireSpaceAccess(
+  userId: string,
+  spaceId: string,
+  client?: Pick<PoolClient, "query">
+): Promise<void> {
+  const db = client ?? getPool()
+  const r = await db.query(
     `SELECT 1 FROM public.space_members WHERE space_id = $1 AND user_id = $2 LIMIT 1`,
     [spaceId, userId]
   )
