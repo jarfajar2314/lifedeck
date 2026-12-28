@@ -15,7 +15,6 @@ import { formatCurrency } from "@/lib/currency"
 import { type Transaction, type Account, type Category } from "@/lib/db"
 import { isInflow } from "@/lib/transaction-math"
 import { type DateRange, dayBucketLabel, formatRangeLabel } from "@/lib/date-filter"
-import * as store from "@/lib/data-store"
 
 type DateHeader = {
   isHeader: true
@@ -38,7 +37,7 @@ type TransactionListProps = {
 
 export function TransactionList({ spaceId, limit, accounts, categories, accountFilter, categoryFilter, dateRange, groupByDate }: TransactionListProps) {
   const currency = useCurrency()
-  const { items, loading, update, remove } = useTransactions(spaceId)
+  const { items, loading, update, remove, updateTransfer, removeTransfer } = useTransactions(spaceId)
   const [selected, setSelected] = useState<Transaction | null>(null)
   const [selectedTransfer, setSelectedTransfer] = useState<MergedTransfer | null>(null)
   const seenIdsRef = useRef<Set<string> | null>(null)
@@ -83,32 +82,28 @@ export function TransactionList({ spaceId, limit, accounts, categories, accountF
   }, [items, loading])
 
   async function handleUpdateTransfer(
+    pairId: string,
     sourceTxId: string,
     targetTxId: string,
     updates: { amount: number; sourceId: string; targetId: string; note?: string }
   ) {
     const fromName = accountMap.get(updates.sourceId)?.name ?? "?"
     const toName = accountMap.get(updates.targetId)?.name ?? "?"
-    await update(sourceTxId, {
+    await updateTransfer(pairId, sourceTxId, targetTxId, {
       amount: updates.amount,
-      accountId: updates.sourceId,
-      note: updates.note ?? `Transfer to ${toName}`,
-    })
-    await update(targetTxId, {
-      amount: updates.amount,
-      accountId: updates.targetId,
-      note: updates.note ?? `Transfer from ${fromName}`,
+      fromAccountId: updates.sourceId,
+      toAccountId: updates.targetId,
+      outNote: updates.note ?? `Transfer to ${toName}`,
+      inNote: updates.note ?? `Transfer from ${fromName}`,
     })
   }
 
-  async function handleDeleteTransfer(sourceTxId: string, targetTxId: string) {
-    await remove(sourceTxId)
-    await remove(targetTxId)
-    store.invalidate(["accounts"])
+  async function handleDeleteTransfer(pairId: string, sourceTxId: string, targetTxId: string) {
+    await removeTransfer(pairId, sourceTxId, targetTxId)
   }
 
-  const accountMap = new Map(accounts.map((a) => [a.id, a]))
-  const categoryMap = new Map(categories.map((c) => [c.id, c]))
+  const accountMap = useMemo(() => new Map(accounts.map((a) => [a.id, a])), [accounts])
+  const categoryMap = useMemo(() => new Map(categories.map((c) => [c.id, c])), [categories])
 
   const hasFilters = Boolean(accountFilter || categoryFilter || dateRange !== undefined)
 
@@ -132,15 +127,23 @@ export function TransactionList({ spaceId, limit, accounts, categories, accountF
       })
     }
 
+    const pairBuckets = new Map<string, Transaction[]>()
+    for (const tx of filtered) {
+      if (tx.type === "transfer" && tx.transferPairId) {
+        const list = pairBuckets.get(tx.transferPairId)
+        if (list) list.push(tx)
+        else pairBuckets.set(tx.transferPairId, [tx])
+      }
+    }
+
     const paired = new Set<string>()
     const merged: Array<Transaction | MergedTransfer> = []
 
     for (const tx of filtered) {
       if (paired.has(tx.id)) continue
       if (tx.type === "transfer" && tx.transferPairId) {
-        const match = filtered.find(
-          (t) => t.id !== tx.id && !paired.has(t.id) && t.transferPairId === tx.transferPairId
-        )
+        const bucket = pairBuckets.get(tx.transferPairId)
+        const match = bucket?.find((t) => t.id !== tx.id && !paired.has(t.id))
         if (match) {
           paired.add(tx.id)
           paired.add(match.id)
@@ -150,6 +153,7 @@ export function TransactionList({ spaceId, limit, accounts, categories, accountF
           merged.push({
             isMerged: true,
             id: outLeg.id,
+            transferPairId: outLeg.transferPairId ?? "",
             sourceId: outLeg.accountId ?? "",
             targetId: inLeg.accountId ?? "",
             amount: outLeg.amount,
@@ -250,6 +254,7 @@ export function TransactionList({ spaceId, limit, accounts, categories, accountF
         return {
           isMerged: true,
           id: outLeg.id,
+          transferPairId: outLeg.transferPairId ?? "",
           sourceId: outLeg.accountId ?? "",
           targetId: inLeg.accountId ?? "",
           amount: outLeg.amount,
@@ -298,15 +303,17 @@ export function TransactionList({ spaceId, limit, accounts, categories, accountF
         <ul className="flex flex-col gap-0.5" aria-label="Transaction list">
           <AnimatePresence>
             {displayed.map((row, i) => {
+              const animateList = displayed.length <= 40
+              const staggerDelay = animateList && i < 12 ? i * 0.035 : 0
               if ("isHeader" in row) {
                 return (
                   <motion.li
                     key={row.id}
-                    layout
-                    initial={{ opacity: 0, y: 10 }}
+                    layout={animateList}
+                    initial={animateList ? { opacity: 0, y: 10 } : false}
                     animate={{ opacity: 1, y: 0 }}
                     exit={{ opacity: 0, transition: { duration: 0.1 } }}
-                    transition={{ type: "spring", stiffness: 420, damping: 26, delay: Math.min(i, 12) * 0.04 }}
+                    transition={{ type: "spring", stiffness: 420, damping: 26, delay: staggerDelay }}
                     className="px-2 pt-3 pb-1 text-xs font-semibold text-muted-foreground first:pt-1"
                   >
                     {row.label}
@@ -317,11 +324,11 @@ export function TransactionList({ spaceId, limit, accounts, categories, accountF
                 return (
                   <motion.li
                     key={row.id}
-                    layout
-                    initial={{ opacity: 0, y: 16, scale: 0.96 }}
+                    layout={animateList}
+                    initial={animateList ? { opacity: 0, y: 16, scale: 0.96 } : false}
                     animate={{ opacity: 1, y: 0, scale: 1 }}
                     exit={{ opacity: 0, x: -24, transition: { duration: 0.15 } }}
-                    transition={{ type: "spring", stiffness: 400, damping: 22, mass: 0.85, delay: Math.min(i, 12) * 0.045 }}
+                    transition={{ type: "spring", stiffness: 400, damping: 22, mass: 0.85, delay: staggerDelay }}
                   >
                     <button
                       onClick={() => setSelectedTransfer(row)}
@@ -377,11 +384,11 @@ export function TransactionList({ spaceId, limit, accounts, categories, accountF
               return (
                 <motion.li
                   key={tx.id}
-                  layout
-                  initial={{ opacity: 0, y: 16, scale: 0.96 }}
+                  layout={animateList}
+                  initial={animateList ? { opacity: 0, y: 16, scale: 0.96 } : false}
                   animate={{ opacity: 1, y: 0, scale: 1 }}
                   exit={{ opacity: 0, x: -24, transition: { duration: 0.15 } }}
-                  transition={{ type: "spring", stiffness: 400, damping: 22, mass: 0.85, delay: Math.min(i, 12) * 0.045 }}
+                  transition={{ type: "spring", stiffness: 400, damping: 22, mass: 0.85, delay: staggerDelay }}
                 >
                   <button
                     onClick={() => setSelected(tx)}

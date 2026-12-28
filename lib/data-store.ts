@@ -1,5 +1,14 @@
 "use client"
 
+import { uid } from "@/lib/uid"
+
+let clientIdCache: string | null = null
+
+export function getClientId(): string {
+  if (!clientIdCache) clientIdCache = uid()
+  return clientIdCache
+}
+
 // Shared client-side cache for entity API routes (/api/transactions, /api/notes,
 // /api/tasks, etc). Any number of components reading the same table+space share
 // one in-flight fetch and one cache entry instead of each issuing its own network
@@ -20,6 +29,7 @@ interface Entry<T = unknown> {
   spaceId?: string
   snapshot: Snapshot<T>
   promise: Promise<void> | null
+  dirty: boolean
 }
 
 const store = new Map<string, Entry>()
@@ -29,6 +39,7 @@ const EMPTY_SNAPSHOT: Snapshot<never> = { items: [], loading: true, error: null 
 
 const API_PATHS: Record<string, string> = {
   transactions: "/api/transactions",
+  transfers: "/api/transactions/transfer",
   tasks: "/api/tasks",
   notes: "/api/notes",
   spaces: "/api/spaces",
@@ -51,7 +62,7 @@ function entryFor<T>(table: string, spaceId?: string): Entry<T> {
   const k = keyOf(table, spaceId)
   let e = store.get(k) as Entry<T> | undefined
   if (!e) {
-    e = { table, spaceId, snapshot: { items: [], loading: true, error: null }, promise: null }
+    e = { table, spaceId, snapshot: { items: [], loading: true, error: null }, promise: null, dirty: false }
     store.set(k, e)
   }
   return e
@@ -73,7 +84,7 @@ export async function list<T>(table: string, spaceId?: string): Promise<T[]> {
   const params = new URLSearchParams()
   if (spaceId) params.set("spaceId", spaceId)
   const qs = params.toString()
-  const res = await fetch(qs ? `${path}?${qs}` : path, { credentials: "include" })
+  const res = await fetch(qs ? `${path}?${qs}` : path, { credentials: "include", cache: "no-store" })
   if (!res.ok) throw new Error(`${table} list failed: ${res.status}`)
   const json = await res.json()
   return json.data as T[]
@@ -143,35 +154,45 @@ export async function persist(table: string, op: "add" | "update" | "delete", da
     return
   }
   const path = apiPath(table)
+  const clientHeaders = { "X-Client-Id": getClientId() }
   let res: Response
   if (op === "delete") {
-    res = await fetch(`${path}/${id}`, { method: "DELETE", credentials: "include" })
+    res = await fetch(`${path}/${id}`, { method: "DELETE", credentials: "include", headers: clientHeaders })
   } else if (op === "add") {
     res = await fetch(path, {
       method: "POST",
       credentials: "include",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", ...clientHeaders },
       body: JSON.stringify(data),
     })
   } else {
     res = await fetch(`${path}/${id}`, {
       method: "PUT",
       credentials: "include",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", ...clientHeaders },
       body: JSON.stringify(data),
     })
   }
   if (!res.ok) throw new Error(`${table} ${op} failed: ${res.status}`)
 }
 
-function load<T>(table: string, spaceId: string | undefined, silent: boolean): Promise<void> {
+function load<T>(table: string, spaceId: string | undefined, silent: boolean, force = false): Promise<void> {
   const e = entryFor<T>(table, spaceId)
-  if (e.promise) return e.promise
+  if (e.promise) {
+    if (force) e.dirty = true
+    return e.promise
+  }
   if (!silent) setSnapshot(e, { ...e.snapshot, loading: true, error: null })
   e.promise = list<T>(table, spaceId)
     .then((items) => setSnapshot(e, { items, loading: false, error: null }))
     .catch((err) => setSnapshot(e, { ...e.snapshot, loading: false, error: err instanceof Error ? err.message : String(err) }))
-    .finally(() => { e.promise = null })
+    .finally(() => {
+      e.promise = null
+      if (e.dirty) {
+        e.dirty = false
+        void load<T>(table, spaceId, true)
+      }
+    })
   return e.promise
 }
 
@@ -199,7 +220,7 @@ export function getServerSnapshot<T>(): Snapshot<T> {
 }
 
 // Applies `updater` to the cached array synchronously, persists in the background,
-// and rolls back to the previous snapshot if the server call fails.
+// and rolls back only the affected item by ID so concurrent optimistic mutations are preserved.
 export async function mutateOptimistic<T extends Row>(
   table: string,
   spaceId: string | undefined,
@@ -209,11 +230,46 @@ export async function mutateOptimistic<T extends Row>(
   const e = entryFor<T>(table, spaceId)
   const prev = e.snapshot
   const { items, record, id } = updater(prev.items)
+  const targetId = id || (record?.id as string | undefined)
+  const prevItem = targetId ? prev.items.find((i) => i.id === targetId) : undefined
   setSnapshot(e, { items, loading: false, error: null })
   try {
-    await persist(table, op, record, id || (record?.id as string | undefined))
+    await persist(table, op, record, targetId)
   } catch (err) {
-    setSnapshot(e, prev)
+    const current = e.snapshot.items
+    let rolledBack: T[]
+    if (op === "add" && targetId) {
+      rolledBack = current.filter((i) => i.id !== targetId)
+    } else if (op === "delete" && prevItem) {
+      rolledBack = current.some((i) => i.id === prevItem.id) ? current : [...current, prevItem]
+    } else if (op === "update" && targetId) {
+      rolledBack = prevItem
+        ? current.map((i) => (i.id === targetId ? prevItem : i))
+        : current.filter((i) => i.id !== targetId)
+    } else {
+      rolledBack = prev.items
+    }
+    setSnapshot(e, { ...e.snapshot, items: rolledBack })
+    throw err
+  }
+}
+
+export async function mutateOptimisticCustom<T extends Row>(
+  table: string,
+  spaceId: string | undefined,
+  opts: {
+    apply: (items: T[]) => T[]
+    rollback: (currentItems: T[]) => T[]
+    persistFn: () => Promise<void>
+  },
+): Promise<void> {
+  const e = entryFor<T>(table, spaceId)
+  const next = opts.apply(e.snapshot.items)
+  setSnapshot(e, { items: next, loading: false, error: null })
+  try {
+    await opts.persistFn()
+  } catch (err) {
+    setSnapshot(e, { ...e.snapshot, items: opts.rollback(e.snapshot.items) })
     throw err
   }
 }
@@ -227,11 +283,36 @@ export function patchCache(table: string, spaceId: string | undefined, id: strin
   setSnapshot(e, { ...e.snapshot, items: updated })
 }
 
-// Silently refetches every cached entry for the given tables (any space), used by
-// realtime sync so unaffected components don't flash a loading state.
-export function invalidate(tables: string[]): void {
+// Optimistically applies signed balance deltas to cached accounts in a space.
+export function applyBalanceDeltas(
+  spaceId: string | undefined,
+  deltas: Array<{ accountId?: string | null; delta: number }>,
+): void {
+  const agg = new Map<string, number>()
+  for (const { accountId, delta } of deltas) {
+    if (!accountId || !Number.isFinite(delta) || delta === 0) continue
+    agg.set(accountId, (agg.get(accountId) ?? 0) + delta)
+  }
+  if (agg.size === 0) return
+  const e = store.get(keyOf("accounts", spaceId)) as Entry<Row & Record<string, unknown>> | undefined
+  if (!e || e.snapshot.items.length === 0) return
+  let changed = false
+  const updated = e.snapshot.items.map((item) => {
+    const d = agg.get(item.id)
+    if (!d) return item
+    changed = true
+    return { ...item, balance: (Number(item.balance) || 0) + d }
+  })
+  if (changed) setSnapshot(e, { ...e.snapshot, items: updated })
+}
+
+// Silently refetches cached entries for the given tables (optionally scoped to a space),
+// used by realtime sync so unaffected components and spaces don't refetch unnecessarily.
+export function invalidate(tables: string[], spaceId?: string): void {
   for (const e of store.values()) {
-    if (tables.includes(e.table)) void load(e.table, e.spaceId, true)
+    if (!tables.includes(e.table)) continue
+    if (spaceId && e.spaceId && e.spaceId !== spaceId) continue
+    void load(e.table, e.spaceId, true, true)
   }
 }
 

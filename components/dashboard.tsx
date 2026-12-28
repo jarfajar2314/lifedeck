@@ -40,7 +40,7 @@ export function Dashboard() {
   const [walletOpen, setWalletOpen] = useState(false)
   const [selectedAccount, setSelectedAccount] = useState<Account | null>(null)
 
-  useRealtime()
+  useRealtime(currentId)
 
   const { items: accounts, loading: accountsLoading } = useAccounts(currentId)
   const { items: categories } = useCategories(currentId)
@@ -50,7 +50,7 @@ export function Dashboard() {
     for (const kw of categoryKeywords) m.set(kw.keyword.toLowerCase(), kw.categoryId)
     return m
   }, [categoryKeywords])
-  const { items: transactions, loading: txLoading, add: addTransaction } = useTransactions(currentId)
+  const { items: transactions, loading: txLoading, add: addTransaction, addTransfer } = useTransactions(currentId)
   const { add: addTask } = useTasks(currentId)
   const { add: addNote } = useNotes(currentId)
 
@@ -69,9 +69,11 @@ export function Dashboard() {
     if (account) {
       const match = resolveAccount(account)
       if (match) {
-        addTransaction({ spaceId: currentId, amount, type: "expense", note, categoryId, accountId: match.id, loggedAt: new Date(), createdBy: user?.id, creatorName })
-        haptics.success()
-        toast(`Expense: ${formatCurrency(-amount, currency)} @${match.name}`)
+        try {
+          await addTransaction({ spaceId: currentId, amount, type: "expense", note, categoryId, accountId: match.id, loggedAt: new Date(), createdBy: user?.id, creatorName })
+          haptics.success()
+          toast(`Expense: ${formatCurrency(-amount, currency)} @${match.name}`)
+        } catch {}
         return
       }
       toast(`Account "${account}" not found`, {
@@ -79,24 +81,33 @@ export function Dashboard() {
           label: "Create & Retry",
           onClick: async () => {
             const newId = uid()
-            await store.persist("accounts", "add", { id: newId, spaceId: currentId, name: account, createdAt: new Date().toISOString() })
-            store.invalidate(["accounts"])
-            addTransaction({ spaceId: currentId, amount, type: "expense", note, categoryId, accountId: newId, loggedAt: new Date(), createdBy: user?.id, creatorName })
-            haptics.success()
-            toast(`Expense: ${formatCurrency(-amount, currency)} @${account}`)
+            try {
+              await store.persist("accounts", "add", { id: newId, spaceId: currentId, name: account, createdAt: new Date().toISOString() })
+              store.invalidate(["accounts"])
+            } catch {
+              toast.error("Couldn't create account. Please try again.")
+              return
+            }
+            try {
+              await addTransaction({ spaceId: currentId, amount, type: "expense", note, categoryId, accountId: newId, loggedAt: new Date(), createdBy: user?.id, creatorName })
+              haptics.success()
+              toast(`Expense: ${formatCurrency(-amount, currency)} @${account}`)
+            } catch {}
           },
         },
       })
       return
     }
     const targetId = currentMember?.defaultAccountId
-    if (targetId) {
-      addTransaction({ spaceId: currentId, amount, type: "expense", note, categoryId, accountId: targetId, loggedAt: new Date(), createdBy: user?.id, creatorName })
-    } else {
-      addTransaction({ spaceId: currentId, amount, type: "expense", note, categoryId, loggedAt: new Date(), createdBy: user?.id, creatorName })
-    }
-    haptics.success()
-    toast(`Expense: ${formatCurrency(-amount, currency)}${targetId ? ` @${accounts.find(a => a.id === targetId)?.name ?? ""}` : ""}`)
+    try {
+      if (targetId) {
+        await addTransaction({ spaceId: currentId, amount, type: "expense", note, categoryId, accountId: targetId, loggedAt: new Date(), createdBy: user?.id, creatorName })
+      } else {
+        await addTransaction({ spaceId: currentId, amount, type: "expense", note, categoryId, loggedAt: new Date(), createdBy: user?.id, creatorName })
+      }
+      haptics.success()
+      toast(`Expense: ${formatCurrency(-amount, currency)}${targetId ? ` @${accounts.find(a => a.id === targetId)?.name ?? ""}` : ""}`)
+    } catch {}
   }, [currentId, user?.id, user?.name, currency, resolveAccount, resolveCategory, addTransaction, members, accounts, keywordMap])
 
   const handleIncome = useCallback(async (amount: number, note?: string, account?: string, category?: string) => {
@@ -106,9 +117,11 @@ export function Dashboard() {
     if (account) {
       const match = resolveAccount(account)
       if (match) {
-        addTransaction({ spaceId: currentId, amount, type: "income", note, categoryId, accountId: match.id, loggedAt: new Date(), createdBy: user?.id, creatorName })
-        haptics.success()
-        toast(`Income: ${formatCurrency(amount, currency, { signed: true })} @${match.name}`)
+        try {
+          await addTransaction({ spaceId: currentId, amount, type: "income", note, categoryId, accountId: match.id, loggedAt: new Date(), createdBy: user?.id, creatorName })
+          haptics.success()
+          toast(`Income: ${formatCurrency(amount, currency, { signed: true })} @${match.name}`)
+        } catch {}
         return
       }
       toast(`Account "${account}" not found`, {
@@ -116,24 +129,33 @@ export function Dashboard() {
           label: "Create & Retry",
           onClick: async () => {
             const newId = uid()
-            await store.persist("accounts", "add", { id: newId, spaceId: currentId, name: account, createdAt: new Date().toISOString() })
-            store.invalidate(["accounts"])
-            addTransaction({ spaceId: currentId, amount, type: "income", note, categoryId, accountId: newId, loggedAt: new Date(), createdBy: user?.id, creatorName })
-            haptics.success()
-            toast(`Income: ${formatCurrency(amount, currency, { signed: true })} @${account}`)
+            try {
+              await store.persist("accounts", "add", { id: newId, spaceId: currentId, name: account, createdAt: new Date().toISOString() })
+              store.invalidate(["accounts"])
+            } catch {
+              toast.error("Couldn't create account. Please try again.")
+              return
+            }
+            try {
+              await addTransaction({ spaceId: currentId, amount, type: "income", note, categoryId, accountId: newId, loggedAt: new Date(), createdBy: user?.id, creatorName })
+              haptics.success()
+              toast(`Income: ${formatCurrency(amount, currency, { signed: true })} @${account}`)
+            } catch {}
           },
         },
       })
       return
     }
     const targetId = currentMember?.defaultAccountId
-    if (targetId) {
-      addTransaction({ spaceId: currentId, amount, type: "income", note, categoryId, accountId: targetId, loggedAt: new Date(), createdBy: user?.id, creatorName })
-    } else {
-      addTransaction({ spaceId: currentId, amount, type: "income", note, categoryId, loggedAt: new Date(), createdBy: user?.id, creatorName })
-    }
-    haptics.success()
-    toast(`Income: ${formatCurrency(amount, currency, { signed: true })}${targetId ? ` @${accounts.find(a => a.id === targetId)?.name ?? ""}` : ""}`)
+    try {
+      if (targetId) {
+        await addTransaction({ spaceId: currentId, amount, type: "income", note, categoryId, accountId: targetId, loggedAt: new Date(), createdBy: user?.id, creatorName })
+      } else {
+        await addTransaction({ spaceId: currentId, amount, type: "income", note, categoryId, loggedAt: new Date(), createdBy: user?.id, creatorName })
+      }
+      haptics.success()
+      toast(`Income: ${formatCurrency(amount, currency, { signed: true })}${targetId ? ` @${accounts.find(a => a.id === targetId)?.name ?? ""}` : ""}`)
+    } catch {}
   }, [currentId, user?.id, user?.name, currency, resolveAccount, resolveCategory, addTransaction, members, accounts, keywordMap])
 
   const handleTransfer = useCallback(async (amount: number, fromAccount: string, toAccount: string, note?: string) => {
@@ -149,13 +171,25 @@ export function Dashboard() {
       toast(`Target account "${toAccount}" not found`)
       return
     }
-    const now = new Date()
-    const pairId = crypto.randomUUID()
-    await addTransaction({ spaceId: currentId, amount, type: "transfer", transferPairId: pairId, transferDirection: "out", accountId: from.id, note: note || `Transfer to ${to.name}`, loggedAt: now, createdBy: user?.id, creatorName })
-    await addTransaction({ spaceId: currentId, amount, type: "transfer", transferPairId: pairId, transferDirection: "in", accountId: to.id, note: note || `Transfer from ${from.name}`, loggedAt: now, createdBy: user?.id, creatorName })
-    haptics.success()
-    toast(`Transfer: ${formatCurrency(amount, currency)} @${from.name} → @${to.name}`)
-  }, [currentId, user?.id, user?.name, members, currency, resolveAccount, addTransaction])
+    if (from.id === to.id) {
+      toast.error("Source and target accounts must be different")
+      return
+    }
+    try {
+      await addTransfer({
+        amount,
+        fromAccountId: from.id,
+        toAccountId: to.id,
+        outNote: note || `Transfer to ${to.name}`,
+        inNote: note || `Transfer from ${from.name}`,
+        loggedAt: new Date(),
+        createdBy: user?.id,
+        creatorName,
+      })
+      haptics.success()
+      toast(`Transfer: ${formatCurrency(amount, currency)} @${from.name} → @${to.name}`)
+    } catch {}
+  }, [currentId, user?.id, user?.name, members, currency, resolveAccount, addTransfer])
 
   const handleTask = useCallback((title: string) => {
     addTask({ spaceId: currentId, title, isCompleted: false, priority: "medium" })
@@ -169,12 +203,14 @@ export function Dashboard() {
     toast("Note saved")
   }, [currentId, addNote])
 
-  const handleKeypadExpense = useCallback((amount: number, accountId?: string, categoryId?: string, note?: string, txType?: "expense" | "income") => {
+  const handleKeypadExpense = useCallback(async (amount: number, accountId?: string, categoryId?: string, note?: string, txType?: "expense" | "income") => {
     const resolvedCategoryId = categoryId || (note ? matchCategory(note, keywordMap) : undefined)
     const t = txType || "expense"
-    addTransaction({ spaceId: currentId, amount, type: t, accountId, categoryId: resolvedCategoryId, note, loggedAt: new Date(), createdBy: user?.id })
-    toast(`${t === "expense" ? "Expense" : "Income"}: ${formatCurrency(t === "expense" ? -amount : amount, currency, { signed: t === "income" })}`)
-    setKeypadOpen(false)
+    try {
+      await addTransaction({ spaceId: currentId, amount, type: t, accountId, categoryId: resolvedCategoryId, note, loggedAt: new Date(), createdBy: user?.id })
+      toast(`${t === "expense" ? "Expense" : "Income"}: ${formatCurrency(t === "expense" ? -amount : amount, currency, { signed: t === "income" })}`)
+      setKeypadOpen(false)
+    } catch {}
   }, [currentId, user?.id, currency, addTransaction, keywordMap])
 
   if (!user) {

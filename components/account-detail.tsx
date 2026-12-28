@@ -27,7 +27,7 @@ type AccountDetailProps = {
 
 export function AccountDetail({ account, open, onOpenChange, accounts, spaceId }: AccountDetailProps) {
   const currency = useCurrency()
-  const { add: addTransaction, items: allTxs } = useTransactions(spaceId)
+  const { add: addTransaction, addTransfer, items: allTxs } = useTransactions(spaceId)
   const [editing, setEditing] = useState(false)
   const [editName, setEditName] = useState("")
   const [incomeOpen, setIncomeOpen] = useState(false)
@@ -74,12 +74,15 @@ export function AccountDetail({ account, open, onOpenChange, accounts, spaceId }
     if (!acc) return
     const amount = parseFloat(incomeAmount.replace(/,/g, ""))
     if (isNaN(amount) || amount <= 0) return
-    await addTransaction({ spaceId, amount, type: "income", accountId: acc.id, note: incomeNote || undefined, loggedAt: new Date() })
-    store.patchCache("accounts", spaceId, acc.id, { balance: acc.balance + amount })
-    setIncomeAmount("")
-    setIncomeNote("")
-    setIncomeOpen(false)
-    toast(`Income: ${formatCurrency(amount, currency, { signed: true })} @${acc.name}`)
+    try {
+      await addTransaction({ spaceId, amount, type: "income", accountId: acc.id, note: incomeNote || undefined, loggedAt: new Date() })
+      setIncomeAmount("")
+      setIncomeNote("")
+      setIncomeOpen(false)
+      toast(`Income: ${formatCurrency(amount, currency, { signed: true })} @${acc.name}`)
+    } catch {
+      // Error toast is shown by useTransactions
+    }
   }
 
   async function handleTransfer() {
@@ -88,17 +91,23 @@ export function AccountDetail({ account, open, onOpenChange, accounts, spaceId }
     if (isNaN(amount) || amount <= 0 || !transferTargetId) return
     const target = accounts.find((a) => a.id === transferTargetId)
     if (!target) return
-    const now = new Date()
-    const pairId = crypto.randomUUID()
-    await addTransaction({ spaceId, amount, type: "transfer", transferPairId: pairId, transferDirection: "out", accountId: acc.id, note: transferNote || `Transfer to ${target.name}`, loggedAt: now })
-    await addTransaction({ spaceId, amount, type: "transfer", transferPairId: pairId, transferDirection: "in", accountId: target.id, note: transferNote || `Transfer from ${acc.name}`, loggedAt: now })
-    store.patchCache("accounts", spaceId, acc.id, { balance: acc.balance - amount })
-    store.patchCache("accounts", spaceId, target.id, { balance: target.balance + amount })
-    setTransferAmount("")
-    setTransferTargetId("")
-    setTransferNote("")
-    setTransferOpen(false)
-    toast(`Transfer: ${formatCurrency(amount, currency)} @${acc.name} → @${target.name}`)
+    try {
+      await addTransfer({
+        amount,
+        fromAccountId: acc.id,
+        toAccountId: target.id,
+        outNote: transferNote || `Transfer to ${target.name}`,
+        inNote: transferNote || `Transfer from ${acc.name}`,
+        loggedAt: new Date(),
+      })
+      setTransferAmount("")
+      setTransferTargetId("")
+      setTransferNote("")
+      setTransferOpen(false)
+      toast(`Transfer: ${formatCurrency(amount, currency)} @${acc.name} → @${target.name}`)
+    } catch {
+      // Error toast is shown by useTransactions
+    }
   }
 
   return (
