@@ -15,6 +15,7 @@ import type { Account } from "@/lib/db"
 export type MergedTransfer = {
   isMerged: true
   id: string
+  transferPairId: string
   sourceId: string
   targetId: string
   amount: number
@@ -32,11 +33,12 @@ type TransferDetailProps = {
   open: boolean
   onOpenChange: (open: boolean) => void
   onUpdate: (
+    pairId: string,
     sourceTxId: string,
     targetTxId: string,
     updates: { amount: number; sourceId: string; targetId: string; note?: string }
   ) => Promise<void>
-  onDelete: (sourceTxId: string, targetTxId: string) => Promise<void>
+  onDelete: (pairId: string, sourceTxId: string, targetTxId: string) => Promise<void>
   accounts: Account[]
 }
 
@@ -108,7 +110,7 @@ export function TransferDetail({
     }
     setSaving(true)
     try {
-      await onUpdate(current.sourceTxId, current.targetTxId, {
+      await onUpdate(current.transferPairId, current.sourceTxId, current.targetTxId, {
         amount: parsed,
         sourceId,
         targetId,
@@ -117,7 +119,7 @@ export function TransferDetail({
       toast.success("Transfer updated")
       setEditing(false)
     } catch {
-      toast.error("Couldn't update transfer. Please try again.")
+      // Error toast is shown by useTransactions
     } finally {
       setSaving(false)
     }
@@ -127,12 +129,12 @@ export function TransferDetail({
     if (!current) return
     setDeleting(true)
     try {
-      await onDelete(current.sourceTxId, current.targetTxId)
+      await onDelete(current.transferPairId, current.sourceTxId, current.targetTxId)
       toast.success("Transfer deleted")
       setConfirmDelete(false)
       onOpenChange(false)
     } catch {
-      toast.error("Couldn't delete transfer. Please try again.")
+      // Error toast is shown by useTransactions
     } finally {
       setDeleting(false)
     }

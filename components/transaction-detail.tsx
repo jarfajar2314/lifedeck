@@ -68,25 +68,35 @@ export function TransactionDetail({ transaction, open, onOpenChange, onUpdate, o
       return
     }
     setSaving(true)
-    await onUpdate(tx.id, {
-      type,
-      amount: parsed,
-      note: note || undefined,
-      accountId: accountId || undefined,
-      categoryId: categoryId || undefined,
-    })
-    toast("Transaction updated")
-    setSaving(false)
-    setEditing(false)
+    try {
+      await onUpdate(tx.id, {
+        type,
+        amount: parsed,
+        note: note || undefined,
+        accountId: accountId || undefined,
+        categoryId: categoryId || undefined,
+      })
+      toast("Transaction updated")
+      setEditing(false)
+    } catch {
+      // Error toast is shown by useTransactions
+    } finally {
+      setSaving(false)
+    }
   }
 
   async function handleDelete() {
     if (!tx) return
     setDeleting(true)
-    await onDelete(tx.id)
-    toast("Transaction deleted")
-    setDeleting(false)
-    onOpenChange(false)
+    try {
+      await onDelete(tx.id)
+      toast("Transaction deleted")
+      onOpenChange(false)
+    } catch {
+      // Error toast is shown by useTransactions
+    } finally {
+      setDeleting(false)
+    }
   }
 
   const cat = tx?.categoryId ? categories?.find((c) => c.id === tx.categoryId) : undefined

@@ -15,7 +15,6 @@ import { formatCurrency } from "@/lib/currency"
 import { type Transaction, type Account, type Category } from "@/lib/db"
 import { isInflow } from "@/lib/transaction-math"
 import { type DateRange, dayBucketLabel, formatRangeLabel } from "@/lib/date-filter"
-import * as store from "@/lib/data-store"
 
 type DateHeader = {
   isHeader: true
@@ -38,7 +37,7 @@ type TransactionListProps = {
 
 export function TransactionList({ spaceId, limit, accounts, categories, accountFilter, categoryFilter, dateRange, groupByDate }: TransactionListProps) {
   const currency = useCurrency()
-  const { items, loading, update, remove } = useTransactions(spaceId)
+  const { items, loading, update, remove, updateTransfer, removeTransfer } = useTransactions(spaceId)
   const [selected, setSelected] = useState<Transaction | null>(null)
   const [selectedTransfer, setSelectedTransfer] = useState<MergedTransfer | null>(null)
   const seenIdsRef = useRef<Set<string> | null>(null)
@@ -83,28 +82,24 @@ export function TransactionList({ spaceId, limit, accounts, categories, accountF
   }, [items, loading])
 
   async function handleUpdateTransfer(
+    pairId: string,
     sourceTxId: string,
     targetTxId: string,
     updates: { amount: number; sourceId: string; targetId: string; note?: string }
   ) {
     const fromName = accountMap.get(updates.sourceId)?.name ?? "?"
     const toName = accountMap.get(updates.targetId)?.name ?? "?"
-    await update(sourceTxId, {
+    await updateTransfer(pairId, sourceTxId, targetTxId, {
       amount: updates.amount,
-      accountId: updates.sourceId,
-      note: updates.note ?? `Transfer to ${toName}`,
-    })
-    await update(targetTxId, {
-      amount: updates.amount,
-      accountId: updates.targetId,
-      note: updates.note ?? `Transfer from ${fromName}`,
+      fromAccountId: updates.sourceId,
+      toAccountId: updates.targetId,
+      outNote: updates.note ?? `Transfer to ${toName}`,
+      inNote: updates.note ?? `Transfer from ${fromName}`,
     })
   }
 
-  async function handleDeleteTransfer(sourceTxId: string, targetTxId: string) {
-    await remove(sourceTxId)
-    await remove(targetTxId)
-    store.invalidate(["accounts"])
+  async function handleDeleteTransfer(pairId: string, sourceTxId: string, targetTxId: string) {
+    await removeTransfer(pairId, sourceTxId, targetTxId)
   }
 
   const accountMap = new Map(accounts.map((a) => [a.id, a]))
@@ -150,6 +145,7 @@ export function TransactionList({ spaceId, limit, accounts, categories, accountF
           merged.push({
             isMerged: true,
             id: outLeg.id,
+            transferPairId: outLeg.transferPairId ?? "",
             sourceId: outLeg.accountId ?? "",
             targetId: inLeg.accountId ?? "",
             amount: outLeg.amount,
@@ -250,6 +246,7 @@ export function TransactionList({ spaceId, limit, accounts, categories, accountF
         return {
           isMerged: true,
           id: outLeg.id,
+          transferPairId: outLeg.transferPairId ?? "",
           sourceId: outLeg.accountId ?? "",
           targetId: inLeg.accountId ?? "",
           amount: outLeg.amount,

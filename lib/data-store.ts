@@ -29,6 +29,7 @@ const EMPTY_SNAPSHOT: Snapshot<never> = { items: [], loading: true, error: null 
 
 const API_PATHS: Record<string, string> = {
   transactions: "/api/transactions",
+  transfers: "/api/transactions/transfer",
   tasks: "/api/tasks",
   notes: "/api/notes",
   spaces: "/api/spaces",
@@ -199,7 +200,7 @@ export function getServerSnapshot<T>(): Snapshot<T> {
 }
 
 // Applies `updater` to the cached array synchronously, persists in the background,
-// and rolls back to the previous snapshot if the server call fails.
+// and rolls back only the affected item by ID so concurrent optimistic mutations are preserved.
 export async function mutateOptimistic<T extends Row>(
   table: string,
   spaceId: string | undefined,
@@ -209,11 +210,46 @@ export async function mutateOptimistic<T extends Row>(
   const e = entryFor<T>(table, spaceId)
   const prev = e.snapshot
   const { items, record, id } = updater(prev.items)
+  const targetId = id || (record?.id as string | undefined)
+  const prevItem = targetId ? prev.items.find((i) => i.id === targetId) : undefined
   setSnapshot(e, { items, loading: false, error: null })
   try {
-    await persist(table, op, record, id || (record?.id as string | undefined))
+    await persist(table, op, record, targetId)
   } catch (err) {
-    setSnapshot(e, prev)
+    const current = e.snapshot.items
+    let rolledBack: T[]
+    if (op === "add" && targetId) {
+      rolledBack = current.filter((i) => i.id !== targetId)
+    } else if (op === "delete" && prevItem) {
+      rolledBack = current.some((i) => i.id === prevItem.id) ? current : [...current, prevItem]
+    } else if (op === "update" && targetId) {
+      rolledBack = prevItem
+        ? current.map((i) => (i.id === targetId ? prevItem : i))
+        : current.filter((i) => i.id !== targetId)
+    } else {
+      rolledBack = prev.items
+    }
+    setSnapshot(e, { ...e.snapshot, items: rolledBack })
+    throw err
+  }
+}
+
+export async function mutateOptimisticCustom<T extends Row>(
+  table: string,
+  spaceId: string | undefined,
+  opts: {
+    apply: (items: T[]) => T[]
+    rollback: (currentItems: T[]) => T[]
+    persistFn: () => Promise<void>
+  },
+): Promise<void> {
+  const e = entryFor<T>(table, spaceId)
+  const next = opts.apply(e.snapshot.items)
+  setSnapshot(e, { items: next, loading: false, error: null })
+  try {
+    await opts.persistFn()
+  } catch (err) {
+    setSnapshot(e, { ...e.snapshot, items: opts.rollback(e.snapshot.items) })
     throw err
   }
 }

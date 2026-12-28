@@ -44,6 +44,7 @@ export function useTransactions(spaceId: string) {
         items: [...items, record],
         record: record as unknown as Record<string, unknown>,
       }))
+      store.invalidate(["accounts"])
     } catch {
       toast.error(GENERIC_SAVE_ERROR)
       throw new Error("add failed")
@@ -64,8 +65,9 @@ export function useTransactions(spaceId: string) {
         return { items: items.map((i) => (i.id === id ? merged : i)), record }
       })
       store.invalidate(["accounts"])
-    } catch {
+    } catch (err) {
       toast.error(GENERIC_SAVE_ERROR)
+      throw err
     }
   }, [spaceId])
 
@@ -75,13 +77,149 @@ export function useTransactions(spaceId: string) {
         items: items.filter((i) => i.id !== id),
         id,
       }))
-    } catch {
+      store.invalidate(["accounts"])
+    } catch (err) {
       toast.error(GENERIC_DELETE_ERROR)
+      throw err
+    }
+  }, [spaceId])
+
+  const addTransfer = useCallback(async (params: {
+    amount: number
+    fromAccountId: string
+    toAccountId: string
+    outNote: string
+    inNote: string
+    loggedAt?: Date
+    createdBy?: string
+    creatorName?: string
+  }) => {
+    const pairId = uid()
+    const outId = uid()
+    const inId = uid()
+    const nowIso = new Date().toISOString()
+    const loggedAtIso = (params.loggedAt ?? new Date()).toISOString()
+    const outRecord = {
+      id: outId,
+      spaceId,
+      amount: params.amount,
+      type: "transfer",
+      transferPairId: pairId,
+      transferDirection: "out",
+      accountId: params.fromAccountId,
+      note: params.outNote,
+      loggedAt: loggedAtIso,
+      createdAt: nowIso,
+      createdBy: params.createdBy,
+      creatorName: params.creatorName,
+    } as unknown as Transaction
+    const inRecord = {
+      id: inId,
+      spaceId,
+      amount: params.amount,
+      type: "transfer",
+      transferPairId: pairId,
+      transferDirection: "in",
+      accountId: params.toAccountId,
+      note: params.inNote,
+      loggedAt: loggedAtIso,
+      createdAt: nowIso,
+      createdBy: params.createdBy,
+      creatorName: params.creatorName,
+    } as unknown as Transaction
+
+    try {
+      await store.mutateOptimisticCustom<Transaction>("transactions", spaceId, {
+        apply: (items) => [...items, outRecord, inRecord],
+        rollback: (current) => current.filter((i) => i.id !== outId && i.id !== inId),
+        persistFn: () =>
+          store.persist("transfers", "add", {
+            spaceId,
+            pairId,
+            outId,
+            inId,
+            fromAccountId: params.fromAccountId,
+            toAccountId: params.toAccountId,
+            amount: params.amount,
+            outNote: params.outNote,
+            inNote: params.inNote,
+            loggedAt: loggedAtIso,
+            createdAt: nowIso,
+          }),
+      })
+      store.invalidate(["accounts"])
+    } catch (err) {
+      toast.error(GENERIC_SAVE_ERROR)
+      throw err
+    }
+    return { pairId, outId, inId }
+  }, [spaceId])
+
+  const updateTransfer = useCallback(async (
+    pairId: string,
+    sourceTxId: string,
+    targetTxId: string,
+    updates: { amount: number; fromAccountId: string; toAccountId: string; outNote: string; inNote: string }
+  ) => {
+    let prevOut: Transaction | undefined
+    let prevIn: Transaction | undefined
+    try {
+      await store.mutateOptimisticCustom<Transaction>("transactions", spaceId, {
+        apply: (items) => {
+          prevOut = items.find((i) => i.id === sourceTxId)
+          prevIn = items.find((i) => i.id === targetTxId)
+          return items.map((i) => {
+            if (i.id === sourceTxId) {
+              return { ...i, amount: updates.amount, accountId: updates.fromAccountId, note: updates.outNote }
+            }
+            if (i.id === targetTxId) {
+              return { ...i, amount: updates.amount, accountId: updates.toAccountId, note: updates.inNote }
+            }
+            return i
+          })
+        },
+        rollback: (current) =>
+          current.map((i) => {
+            if (i.id === sourceTxId && prevOut) return prevOut
+            if (i.id === targetTxId && prevIn) return prevIn
+            return i
+          }),
+        persistFn: () => store.persist("transfers", "update", updates, pairId),
+      })
+      store.invalidate(["accounts"])
+    } catch (err) {
+      toast.error(GENERIC_SAVE_ERROR)
+      throw err
+    }
+  }, [spaceId])
+
+  const removeTransfer = useCallback(async (pairId: string, sourceTxId: string, targetTxId: string) => {
+    let prevOut: Transaction | undefined
+    let prevIn: Transaction | undefined
+    try {
+      await store.mutateOptimisticCustom<Transaction>("transactions", spaceId, {
+        apply: (items) => {
+          prevOut = items.find((i) => i.id === sourceTxId)
+          prevIn = items.find((i) => i.id === targetTxId)
+          return items.filter((i) => i.id !== sourceTxId && i.id !== targetTxId)
+        },
+        rollback: (current) => {
+          const next = [...current]
+          if (prevOut && !next.some((i) => i.id === prevOut!.id)) next.push(prevOut)
+          if (prevIn && !next.some((i) => i.id === prevIn!.id)) next.push(prevIn)
+          return next
+        },
+        persistFn: () => store.persist("transfers", "delete", undefined, pairId),
+      })
+      store.invalidate(["accounts"])
+    } catch (err) {
+      toast.error(GENERIC_DELETE_ERROR)
+      throw err
     }
   }, [spaceId])
 
   const sorted = [...items].sort((a, b) => new Date(b.loggedAt).getTime() - new Date(a.loggedAt).getTime())
-  return { items: sorted, loading, error, add, update, remove }
+  return { items: sorted, loading, error, add, update, remove, addTransfer, updateTransfer, removeTransfer }
 }
 
 export function useTasks(spaceId: string) {
